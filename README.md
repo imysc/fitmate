@@ -9,14 +9,12 @@
 
 ## 📎 제출 산출물 바로가기
 
-| 구분 | 파일 | 핵심 내용 |
-| :--- | :--- | :--- |
-| **최종 발표자료 (PDF, 17p)** | [`FitMate_Presentation.pdf`](./FitMate_Presentation.pdf) | 개발 동기 · 3-Tier 아키텍처 · 1D-CNN 학습 & 워치 수집 UI · 4대 앱 동기화 원리 · 실기기 화면 |
-| **통합 시연 영상 (1분 52초)** | [`FitMate_Full_Demo.mp4`](./FitMate_Full_Demo.mp4) | 실제 헬스장 33관절·심박·근떨림 코칭 → Fleek 자동 기입·복귀 → 관절 리플레이 → 12종목 수집·Gemini 3.5 리포트 |
-| **일자별 상세 개발 보고서** | [`PROGRESS_REPORT.md`](./PROGRESS_REPORT.md) | 2026.12.13 ~ 12.16 구현 고도화·실측 데이터 수집·트러블슈팅 상세 타임라인 |
-| **도메인 적응 평가 JSON** | [`backend/artifacts/real_gym_domain_adaptation_report.json`](./backend/artifacts/real_gym_domain_adaptation_report.json) | 실제 헬스장 52개 CSV(`1,655` 윈도우) 기반 Sim-to-Real 정량 평가 결과 |
-| **OCR 자가 복구 벤치마크** | [`backend/artifacts/ocr_self_healing_benchmark.json`](./backend/artifacts/ocr_self_healing_benchmark.json) | UI 구조 변이 20건 대상 자가 복구 검증 (`0% → 100%`, 팝업 10건 자동 해제) |
-| **전체 파이프라인 검증 JSON** | [`backend/artifacts/full_pipeline_evaluation_report.json`](./backend/artifacts/full_pipeline_evaluation_report.json) | Fast Path(`65.05ms`) · Slow Path(`Gemma-2B INT4`) · 종단간 검증 리포트 |
+- 📄 **[최종 발표자료 PDF (17페이지)](./FitMate_Presentation.pdf)** — 개발 동기 · 3-Tier 아키텍처 · 1D-CNN 학습 & 워치 수집 UI · 4대 앱 동기화 원리 · 실기기 화면
+- 🎬 **[통합 시연 영상 MP4 (1분 52초)](./FitMate_Full_Demo.mp4)** — 실제 헬스장 33관절·심박·근떨림 코칭 → Fleek 자동 기입·복귀 → 관절 리플레이 → 12종목 수집·Gemini 3.5 리포트
+- 📘 **[일자별 상세 개발 보고서 (PROGRESS_REPORT.md)](./PROGRESS_REPORT.md)** — 2026.12.13 ~ 12.16 구현 고도화·실측 데이터 수집·트러블슈팅 상세 타임라인
+- 📊 **[도메인 적응 정량 평가 JSON](./backend/artifacts/real_gym_domain_adaptation_report.json)** — 실제 헬스장 52개 CSV (`1,655` 윈도우) 기반 Sim-to-Real 정량 평가 결과
+- 🧪 **[OCR 자가 복구 벤치마크 JSON](./backend/artifacts/ocr_self_healing_benchmark.json)** — UI 구조 변이 20건 대상 자가 복구 검증 (`0% → 100%`, 팝업 10건 자동 해제)
+- ✅ **[전체 파이프라인 검증 리포트 JSON](./backend/artifacts/full_pipeline_evaluation_report.json)** — Fast Path (`65.05ms`) · Slow Path (`Gemma-2B INT4`) 종단간 검증 리포트
 
 ---
 
@@ -120,13 +118,19 @@ flowchart TB
 
 ### 3.2 [모바일 온디바이스 AI 3종 + 클라우드 하이브리드] 역할 분담
 
-| 구분 | 모델 / 엔진 | 탑재 파일 / 모듈 | 핵심 기술 역할 |
-| :--- | :--- | :--- | :--- |
-| **온디바이스 ①** | **MediaPipe Pose Landmarker Lite** (`5.5 MB`) | `pose_landmarker_lite.task`<br/>`OnDeviceSignalAndPoseEngine.kt` | CameraX 30fps 실시간 33개 전신 관절 추출 → 무릎 각도·팔꿈치·어깨 기울기·무릎 내전(Valgus) 계산 및 `PoseOverlayView` 렌더링. 공용 헬스장 배려용 **카메라 ON/OFF** 전환 및 **직전 세트 0.5x 관절 리플레이** 제공 |
-| **온디바이스 ②** | **Google ML Kit Text Recognition v2** (Korean OCR) | `FleekAccessibilityService.kt` | 상용 앱 UI 구조 변이 시 고정 ID 파싱 붕괴(`0%`)를 화면 텍스트 공간 좌표 기반으로 **100% (`20/20`) 자가 복구** (`ocr_self_healing_benchmark.json`). Pillyze·InBody의 이미지/WebView 구간 백그라운드 텍스트 추출 |
-| **온디바이스 ③** | **On-Device Gemma-2B** (`INT4 GPU`) | `OnDeviceGemmaAgent.kt`<br/>`FastSlowPathOrchestrator.kt` | 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`) 및 네트워크 단절 시 오프라인 리포트 폴백. Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 지원 |
-| **신호 처리 (DSP)** | **128-pt Radix-2 FFT 근떨림 분석기** | `OnDeviceSignalAndPoseEngine.kt`<br/>`backend/signal_processing/fft_tremor.py` | 50Hz 가속도 스트림에서 **8~15Hz 생리적 고주파 근떨림(Physiological Tremor)** 대역 파워 비율을 실시간 추출해 세트 직후 감량 처방 근거(`예: 최대 근떨림 9.02x → 다음 세트 12.5kg 8회 감량`)로 활용 |
-| **클라우드 하이브리드** | **Gemini 3.5 Flash-Lite** | `GeminiReportClient.kt`<br/>`FitMateChatEngine.kt` | 하루 4대 앱 기록(운동·인바디 11회·식단·수면)을 구조화된 JSON으로 직렬화해 **4섹션 심층 리포트**(종합 평가 · 인바디×운동 시너지 · 식단×운동 밸런스 · 최근 7일 추세) 및 **수치 근거 기반 AI 코치 채팅** 생성 |
+- **온디바이스 ① · MediaPipe Pose Landmarker Lite (`5.5 MB`)** — [`pose_landmarker_lite.task`](./mobile_wear/android_app/src/main/assets/pose_landmarker_lite.task) · [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt)
+  - CameraX 30fps 실시간 33개 전신 관절 추출 → 무릎 각도·팔꿈치·어깨 기울기·무릎 내전(Valgus) 계산 및 `PoseOverlayView` 렌더링
+  - 공용 헬스장 배려용 **카메라 ON/OFF** 전환 및 **직전 세트 0.5x 관절 리플레이** 제공
+- **온디바이스 ② · Google ML Kit Text Recognition v2 (Korean OCR)** — [`FleekAccessibilityService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FleekAccessibilityService.kt)
+  - 상용 앱 UI 구조 변이 시 고정 ID 파싱 붕괴(`0%`)를 화면 텍스트 공간 좌표 기반으로 **`100% (20/20)` 자가 복구** ([벤치마크 JSON](./backend/artifacts/ocr_self_healing_benchmark.json))
+  - Pillyze·InBody의 이미지/WebView 구간 백그라운드 텍스트 추출 보완
+- **온디바이스 ③ · On-Device Gemma-2B (`INT4 GPU`)** — [`OnDeviceGemmaAgent.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceGemmaAgent.kt) · [`FastSlowPathOrchestrator.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FastSlowPathOrchestrator.kt)
+  - 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`) 및 네트워크 단절 시 오프라인 리포트 폴백
+  - Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 지원
+- **신호 처리 (DSP) · 128-pt Radix-2 FFT 근떨림 분석기** — [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt) · [`fft_tremor.py`](./backend/signal_processing/fft_tremor.py)
+  - 50Hz 가속도 스트림에서 **8~15Hz 생리적 고주파 근떨림(Physiological Tremor)** 대역 파워 비율을 실시간 추출해 세트 직후 감량 처방 근거(`예: 최대 근떨림 9.02x → 다음 세트 12.5kg 8회 감량`)로 활용
+- **클라우드 하이브리드 · Gemini 3.5 Flash-Lite** — [`GeminiReportClient.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/GeminiReportClient.kt) · [`FitMateChatEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateChatEngine.kt)
+  - 하루 4대 앱 기록(운동·인바디 11회·식단·수면)을 구조화된 JSON으로 직렬화해 **4섹션 심층 리포트**(종합 평가 · 인바디×운동 시너지 · 식단×운동 밸런스 · 최근 7일 추세) 및 **수치 근거 기반 AI 코치 채팅** 생성
 
 ---
 
@@ -153,14 +157,29 @@ flowchart TB
 
 단순 데모 수준이 아니라 실제 헬스장에서 수일간 착용·테스트하며 마주친 치명적 장애들을 로그·데이터로 근본 원인을 규명하고 공학적으로 해결했습니다.
 
-| # | 현장에서 발견한 문제 | 로그·데이터로 규명한 근본 원인 | 공학적 해결책 및 검증 결과 |
-| :-: | :--- | :--- | :--- |
-| **1** | **합성 모델이 실제 헬스장에서 정확도 `8.27%`로 붕괴** | Galaxy Watch 7 자이로 실제 샘플링 주기가 `~100Hz`인 반면 모델은 `50Hz`를 가정해 시간축이 2배 왜곡됨 + 착용 각도 도메인 갭 | 타임스탬프 기반 **50Hz 선형 보간 정규화** 파이프라인(`watch_data_importer.py`) 구축 + 실제 헬스장 **52개 CSV (`1,655` 윈도우)** 도메인 적응으로 실측 정확도 **`8.27% → 82.79%`**(2차 41 CSV 기준 `87.77%`, 통합 `88.30~92.53%`) 도약 |
-| **2** | **덤벨 컬 수행 중 세트당 6회 부상 경고 오탐 폭주** | 단일 손목 IMU의 정상 전완 스윙(`100~140°`)을 손목 꺾임(`≥45°`)으로 오판 + 단일 윈도우 argmax + 2.5초 짧은 쿨다운 | 전완 각도 규칙을 극단 급충격(`≥420°/s` + `14 m/s²`)으로 제한 · 워치 **3연속 고신뢰(`≥78%`) × 폰 근떨림(`≥1.8x`) 교차 검증** · **12초 쿨다운 & 세트당 최대 2회** 제한 적용으로 운동 방해 완전 해소 |
-| **3** | **워치에서 [세트 시작]을 눌러도 폰이 반응하지 않는 단방향 누락** | 대기 중에도 워치가 50Hz로 `MessageClient`를 전송해 GMS BLE RPC 큐(`~15Hz` 한계)가 포화 + 폰 백그라운드 리스너 부재 | 대기 중 **2Hz**, 세트 중 **5샘플 배치(10Hz RPC, 내부 50Hz FFT 유지)**로 BLE 부하 **80% 절감** + 상시 [`FitMateWearableListenerService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateWearableListenerService.kt) 등록으로 양방향 즉시 동기화 검증 |
-| **4** | **Fleek 2세트 수정 시 1세트 횟수를 지우고 연쇄 오입력·전체 오체크** | Flutter 기반 Fleek 앱이 체크박스 완료 상태를 접근성 트리에 미노출 + 빈 칸에서 `←` 입력 시 **직전 세트로 포커스 역점프** + 빨간 `✓` 키가 다음 셀로 이동하는 특수 동작 확인 | **`takeScreenshot()` 픽셀 색상 체크 감지**(`activeRatio < 0.03f`) + 삭제 횟수를 `initialText.length`로 엄격 제한 + **무삭제 첫 숫자 Canary 포커스 검증** + 상단 여백 unfocus 탭 + **0.42초 후 FitMate 자동 복귀**로 단일 세트 정확 기입 완성 |
-| **5** | **Fleek 전체 기록 수집 시 스크롤 누락 및 끝단 무한 왕복** | 화면 하단에 숨겨진 세트를 읽지 못하고 통과 + 마지막 종목 도달 후 반대 방향 스와이프 루프 진입 | 종목별 세로 스크롤로 숨겨진 세트 노출 → 단방향 가로 스와이프 → 연속 동일 화면 지문(fingerprint) 감지 시 즉시 수집 종료로 **12종목 · 44세트 · 34,288kg** 누락 없이 수집 성공 |
-| **6** | **상용 앱 UI 변이 붕괴 & Exynos 2400 RAM(LMK) 압박** | 고정 ID 기반 자동화는 UI 구조가 조금만 바뀌어도 `0%` 실패 + 30fps 비전과 `2.6GB` Gemma-2B 상시 병행 시 메모리 압박 | UI 변이 20건 대상 **`ML Kit` OCR 공간 자가 복구 `0% → 100%` (`20/20`)** 구현 + 3-Tier 하이브리드 라우팅(Gemma-2B GPU ON/OFF 토글 + Gemini 3.5 + 규칙 3중 폴백)으로 안정성 확보 |
+#### ① 합성 모델이 실제 헬스장에서 정확도 `8.27%`로 붕괴
+- **근본 원인**: Galaxy Watch 7 자이로 실제 샘플링 주기가 `~100Hz`인 반면 모델은 `50Hz`를 가정해 시간축이 2배 왜곡됨 + 착용 각도 도메인 갭
+- **해결 및 검증**: 타임스탬프 기반 **50Hz 선형 보간 정규화** 파이프라인([`watch_data_importer.py`](./backend/data_pipeline/watch_data_importer.py)) 구축 + 실제 헬스장 **52개 CSV (`1,655` 윈도우)** 도메인 적응 → 실측 정확도 **`8.27% → 82.79%`** (2차 41 CSV 기준 `87.77%`, 통합 `88.30~92.53%`) 도약
+
+#### ② 덤벨 컬 수행 중 세트당 6회 부상 경고 오탐 폭주
+- **근본 원인**: 단일 손목 IMU의 정상 전완 스윙(`100~140°`)을 손목 꺾임(`≥45°`)으로 오판 + 단일 윈도우 argmax + 2.5초 짧은 쿨다운
+- **해결 및 검증**: 전완 각도 규칙을 극단 급충격(`≥420°/s` + `14 m/s²`)으로 제한 · 워치 **3연속 고신뢰(`≥78%`) × 폰 근떨림(`≥1.8x`) 교차 검증** · **12초 쿨다운 & 세트당 최대 2회** 제한 적용으로 운동 방해 완전 해소
+
+#### ③ 워치에서 [세트 시작]을 눌러도 폰이 반응하지 않는 단방향 누락
+- **근본 원인**: 대기 중에도 워치가 50Hz로 `MessageClient`를 전송해 GMS BLE RPC 큐(`~15Hz` 한계)가 포화 + 폰 백그라운드 리스너 부재
+- **해결 및 검증**: 대기 중 **2Hz**, 세트 중 **5샘플 배치(10Hz RPC, 내부 50Hz FFT 유지)**로 BLE 부하 **80% 절감** + 상시 [`FitMateWearableListenerService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateWearableListenerService.kt) 등록으로 양방향 즉시 동기화 검증
+
+#### ④ Fleek 2세트 수정 시 1세트 횟수를 지우고 연쇄 오입력·전체 오체크
+- **근본 원인**: Flutter 기반 Fleek 앱이 체크박스 완료 상태를 접근성 트리에 미노출 + 빈 칸에서 `←` 입력 시 **직전 세트로 포커스 역점프** + 빨간 `✓` 키가 다음 셀로 이동하는 특수 동작 확인
+- **해결 및 검증**: **`takeScreenshot()` 픽셀 색상 체크 감지**(`activeRatio < 0.03f`) + 삭제 횟수를 `initialText.length`로 엄격 제한 + **무삭제 첫 숫자 Canary 포커스 검증** + 상단 여백 unfocus 탭 + **0.42초 후 FitMate 자동 복귀**로 단일 세트 정확 기입 완성
+
+#### ⑤ Fleek 전체 기록 수집 시 스크롤 누락 및 끝단 무한 왕복
+- **근본 원인**: 화면 하단에 숨겨진 세트를 읽지 못하고 통과 + 마지막 종목 도달 후 반대 방향 스와이프 루프 진입
+- **해결 및 검증**: 종목별 세로 스크롤로 숨겨진 세트 노출 → 단방향 가로 스와이프 → 연속 동일 화면 지문(fingerprint) 감지 시 즉시 수집 종료로 **12종목 · 44세트 · 34,288kg** 누락 없이 수집 성공
+
+#### ⑥ 상용 앱 UI 변이 붕괴 & Exynos 2400 RAM(LMK) 압박
+- **근본 원인**: 고정 ID 기반 자동화는 UI 구조가 조금만 바뀌어도 `0%` 실패 + 30fps 비전과 `2.6GB` Gemma-2B 상시 병행 시 메모리 압박
+- **해결 및 검증**: UI 변이 20건 대상 **`ML Kit` OCR 공간 자가 복구 `0% → 100%` (`20/20`)** 구현 + 3-Tier 하이브리드 라우팅(Gemma-2B GPU ON/OFF 토글 + Gemini 3.5 + 규칙 3중 폴백)으로 안정성 확보
 
 ---
 
