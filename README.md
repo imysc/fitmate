@@ -129,42 +129,49 @@ flowchart TB
 
 - **3차 실측 종목 분포 (`N=1,655`)**: 일상 `326` · 스쿼트 `1` · 벤치 `684` · 등/데드 `515` · 컬 `129` (위험 분포: 정상 `608` · 피로 `674` · 위험 `373`)
 - **단독 모드 Rep 카운팅 (`StandaloneRepCounter`)**: 3축 가속도의 **SVM(Signal Vector Magnitude)**에 **3차 버터워스 저역통과 필터(`0.3~2.5Hz`)**를 적용해 센서 착용 각도에 무관하게 반복 횟수를 계수(**정확도 `93.04%`**, `MAE 0.1309`, 비운동 노이즈 차단율 `86.11%`).
+- **워치 오프라인 단독 큐 & 실시간 햅틱 경고 (`ImuSensorStreamer.kt`)**:
+  - 스마트폰을 락커에 두거나 BLE 연결이 끊겨도 워치 단독으로 세트를 종료해 로컬 오프라인 큐에 저장(`finishSetAndQueueOffline`)하고, 폰 재연결 즉시 누락 없이 자동 동기화(`flushOfflineQueueIfConnected`)
+  - 워치 1D-CNN 또는 폰 비전 엔진이 부상 위험을 감지하면 화면을 보지 않고도 즉각 자세를 교정할 수 있도록 **워치 손목 실시간 햅틱(진동) 경고** 전송
 
 ---
 
 ### 3.2 [모바일 온디바이스 AI 3종 + 클라우드 하이브리드] 역할 분담
 
-- **온디바이스 ① · MediaPipe Pose Landmarker Lite (`5.5 MB`)** — [`pose_landmarker_lite.task`](./mobile_wear/android_app/src/main/assets/pose_landmarker_lite.task) · [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt)
+- **온디바이스 ① · MediaPipe Pose Landmarker Lite (`5.5 MB`) & VBT 피로 추적** — [`pose_landmarker_lite.task`](./mobile_wear/android_app/src/main/assets/pose_landmarker_lite.task) · [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt) · [`pose_analyzer.py`](./backend/vision/pose_analyzer.py)
   - CameraX 30fps 실시간 33개 전신 관절 추출 → 무릎 각도·팔꿈치·어깨 기울기·무릎 내전(Valgus) 계산 및 `PoseOverlayView` 렌더링
-  - 공용 헬스장 배려용 **카메라 ON/OFF** 전환 및 **직전 세트 0.5x 관절 리플레이** 제공
+  - **VBT (Velocity-Based Training) 속도 저하 추적**: 세트 중 반복 수축 속도 저하율(Velocity Loss %)을 정량화해 근피로를 판단하고, 공용 헬스장 배려용 **카메라 ON/OFF** 전환 및 **직전 세트 0.5x 관절 리플레이** 제공
 - **온디바이스 ② · Google ML Kit Text Recognition v2 (Korean OCR)** — [`FleekAccessibilityService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FleekAccessibilityService.kt)
   - 상용 앱 UI 구조 변이 시 고정 ID 파싱 붕괴(`0%`)를 화면 텍스트 공간 좌표 기반으로 **`100% (20/20)` 자가 복구** ([벤치마크 JSON](./backend/artifacts/ocr_self_healing_benchmark.json))
   - Pillyze·InBody의 이미지/WebView 구간 백그라운드 텍스트 추출 보완
-- **온디바이스 ③ · On-Device Gemma-2B (`INT4 GPU`)** — [`OnDeviceGemmaAgent.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceGemmaAgent.kt) · [`FastSlowPathOrchestrator.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FastSlowPathOrchestrator.kt)
-  - 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`) 및 네트워크 단절 시 오프라인 리포트 폴백
-  - Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 지원
+- **온디바이스 ③ · On-Device Gemma-2B (`INT4 GPU`) & 실전 원판 단위 리플래닝** — [`OnDeviceGemmaAgent.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceGemmaAgent.kt) · [`FastSlowPathOrchestrator.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FastSlowPathOrchestrator.kt) · [`slow_path.py`](./backend/agent/slow_path.py)
+  - 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`)으로 다음 세트 중량·횟수·휴식을 결정하며, 처방 중량은 실제 헬스장 바벨 원판 단위(**`2.5kg` 배수**)로 자동 반올림 적용
+  - Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 및 오프라인 규칙 폴백 지원
 - **신호 처리 (DSP) · 손목 2회 털기 제스처 FSM (Hands-Free 세트 트리거)** — [`ImuSensorStreamer.kt`](./mobile_wear/wear_os_app/src/main/java/com/fitmate/wear/ImuSensorStreamer.kt) · [`gesture_fsm.py`](./backend/signal_processing/gesture_fsm.py)
   - 50Hz 자이로 각속도 `380°/s` 이상 펄스가 `560ms` 이내 연속 2회 발생할 때만 트리거되는 유한상태머신(FSM)으로, 화면을 터치하지 않고 **손목을 두 번 털어 폰·워치 세트를 동시 시작·종료**(`/fitmate/gesture_double_shake`, 최소 세트 유지 `8초` 가드 적용, 벤치마크 정확도 `100%`)
   - 워치 UI에서 운동 종목·상황에 따라 **털기 제스처 ON/OFF 토글**과 버튼 제어를 자유롭게 선택 가능
 - **신호 처리 (DSP) · 128-pt Radix-2 FFT 근떨림 분석기** — [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt) · [`fft_tremor.py`](./backend/signal_processing/fft_tremor.py)
   - 50Hz 가속도 스트림에서 **8~15Hz 생리적 고주파 근떨림(Physiological Tremor)** 대역 파워 비율을 실시간 추출해 세트 직후 감량 처방 근거(`예: 최대 근떨림 9.02x → 다음 세트 12.5kg 8회 감량`)로 활용
-- **클라우드 하이브리드 · Gemini 3.5 Flash-Lite** — [`GeminiReportClient.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/GeminiReportClient.kt) · [`FitMateChatEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateChatEngine.kt)
-  - 하루 4대 앱 기록(운동·인바디 11회·식단·수면)을 구조화된 JSON으로 직렬화해 **4섹션 심층 리포트**(종합 평가 · 인바디×운동 시너지 · 식단×운동 밸런스 · 최근 7일 추세) 및 **수치 근거 기반 AI 코치 채팅** 생성
+- **클라우드 하이브리드 · Gemini 3.5 Flash-Lite & 근거 기반 AI 코치** — [`GeminiReportClient.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/GeminiReportClient.kt) · [`FitMateChatEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateChatEngine.kt) · [`CoachChatActivity.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/CoachChatActivity.kt)
+  - 하루 4대 앱 기록(운동·인바디 11회·식단·수면)을 구조화된 JSON으로 직렬화해 **4섹션 심층 리포트**(종합 평가 · 인바디×운동 시너지 · 식단×운동 밸런스 · 최근 7일 추세) 생성
+  - **대화형 AI 코치**: 상단 실시간 연동 문맥 배지(`인바디 12회 · 운동 12종목 · 식단 2743kcal · 회복 40점`), **원탭 개인화 추천 질문 4종**, 대화 이력 로컬 영구 저장, 네트워크 단절 시 **오프라인 규칙 기반 코치 폴백(`buildOfflineFallbackReply`)** 지원
 
 ---
 
 ### 3.3 상용 4대 앱 무개입 동기화 메커니즘
 *(공식 MCP 프로토콜 서버를 사용하지 않고, 공식 API가 부재한 상용 앱 환경의 제약을 Android 네이티브 접근성·픽셀 시각 판별·파일 감시·표준 Health Connect API·온디바이스 OCR 조합으로 실기기에서 직접 해결했습니다.)*
 
-1. **① Fleek (운동 기록 — 양방향 읽기/쓰기 자율 제어, `FleekAccessibilityService.kt`)**
+1. **① Fleek (운동 기록 — 양방향 읽기/쓰기 자율 제어 & 휴식 타이머, `FleekAccessibilityService.kt` · `MainActivity.kt`)**
    - **세트 종료 즉시 단일 세트 기입·체크·복귀**: 세트가 끝나면 Fleek을 자동으로 포그라운드 전환 → 화면 스크린샷 픽셀 색상 샘플링으로 첫 미완료 세트 탐지 → `initialText.length` 삭제 상한 & 무삭제 첫 숫자 Canary 검증으로 정확한 KG·횟수 입력 → 해당 세트만 체크 완료 → `0.42초` 후 FitMate 메인 화면으로 자동 복귀.
+   - **휴식 시간 종료 백그라운드 알림**: AI가 처방한 권장 휴식 시간(60초/90초 등)을 백그라운드로 카운트하고, 종료 시 **"휴식 시간 종료 · 다음 세트(종목·중량·횟수)" 푸시 알림**을 자동 팝업해 연속 루틴 흐름 유지.
    - **전체 12종목 원클릭 자율 수집**: `[플릭 기록 가져오기]` 1탭으로 각 종목의 숨겨진 세트까지 세로 스크롤 + 단방향 가로 스와이프 수행, 끝단 지문(fingerprint) 중복 감지 시 자동 종료 후 총 볼륨(`예: 12종목 · 44세트 · 34,288kg`) 반영.
-2. **② Pillyze (식단 · 영양 — 패시브 감지 + OCR 이중 보완, `DietProfileRepository.kt`)**
-   - 사용자가 평소처럼 필라이즈 앱을 열어 식단을 확인하기만 하면, 접근성 이벤트가 백그라운드에서 섭취 열량·탄수화물·단백질·지방·당류·나트륨을 자동 파싱하고, 접근성 트리에 노출되지 않는 이미지·차트 구간은 `ML Kit` 한국어 OCR로 즉시 보완합니다.
-3. **③ InBody (체성분 11회 장기 추세 — 3중 동기화, `InBodyProfileRepository.kt`)**
+2. **② Pillyze (식단 · 영양 — 3중 자동 수집, `DietProfileRepository.kt` · `DailyReportActivity.kt`)**
+   - **1순위 (원클릭 능동 수집)**: 리포트 화면의 **`[⚡ 필라이즈 자동 수집]`** 1탭으로 필라이즈를 자동 탐색·스크래핑(`scrapeTodayDietFromPillyze`)해 당일 섭취 열량·탄수화물·단백질·지방·당류·나트륨을 즉시 수집.
+   - **2순위 (앱 열람 패시브 + OCR)**: 사용자가 평소처럼 필라이즈를 열기만 해도 접근성 패시브로 자동 파싱하고, 이미지·차트 구간은 `ML Kit` 한국어 OCR로 이중 보완.
+   - **3순위 (표준 API)**: `Health Connect` 영양 기록 자동 동기화(`syncNutritionFromHealthConnectAsync`).
+3. **③ InBody (체성분 11회 장기 추세 & 목표 모드 자동 판별, `InBodyProfileRepository.kt` · `DailyReportRepository.kt`)**
    - **1순위 (CSV 자동 감시)**: InBody 앱에서 `[데이터 내보내기]`를 누르면 `/Download/InBody-*.csv` 파일 시그니처를 자동 감지해 **InBody 270 11회 장기 이력**을 1초 만에 일괄 임포트하고 골격근량(kg) vs 체지방률(%) 이중 추세 그래프(`InBodyTrendChartView.kt`)로 시각화.
-   - **2순위**: InBody 앱 열람 시 패시브 변화 감지(`+0.0` 중복 제거) + WebView OCR 폴백.
-   - **3순위**: `Health Connect` 표준 API(`Weight`, `BodyFat`, `LeanBodyMass`) 자동 조회.
+   - **2순위·3순위**: InBody 앱 열람 시 패시브 변화 감지(`+0.0` 중복 제거) + WebView OCR 폴백 · `Health Connect` 표준 API(`Weight`, `BodyFat`, `LeanBodyMass`) 조회.
+   - **목표 모드 자동 판별 & 상대 근력 산출**: 체성분 수치를 분석해 목표 모드(`체지방 감량 · 리컴포지션` / `근비대 · 증량`)를 자동 분류(`evaluateInBodyGoalMode`)해 AI 처방 방향에 반영하고, **`최고중량 랙 풀 140kg · 체중의 1.72배`** 같은 체중 대비 상대 근력 지표를 자동 산출.
 4. **④ Samsung Health (수면 · 회복 Readiness — 이중 연동 + 능동 브리핑, `RecoveryProfileRepository.kt` · `MorningBriefingScheduler.kt`)**
    - **1순위**: `Health Connect`에서 최근 7일 `SleepSessionRecord`(총 수면·깊은 수면)와 `RestingHeartRate` 조회.
    - **2순위**: Health Connect에 미노출되는 **삼성 수면 점수(예: 30점)**는 삼성헬스 앱 열람 시 접근성 파서로 즉시 보완.
