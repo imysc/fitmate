@@ -1,0 +1,11 @@
+{
+  "benchmark": "Fleek UI Layout Mutation OCR Self-Healing (20 Trials)",
+  "trials": 20,
+  "baseline_structural_only_success": 0,
+  "baseline_structural_only_rate": 0.0,
+  "ocr_self_healing_success": 20,
+  "ocr_self_healing_rate": 1.0,
+  "popups_detected_and_dismissed": 10,
+  "target_rate": 0.8,
+  "passed": true
+}

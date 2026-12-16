@@ -1,0 +1,143 @@
+{
+  "step": "Step 1 & Step 2 Verification",
+  "overall_passed": true,
+  "deep_learning_1d_cnn": {
+    "dataset": {
+      "source": "biomechanical_750_segment_multitask_v2",
+      "total_segments": 750,
+      "split_counts": {
+        "train": 525,
+        "val": 110,
+        "test": 115
+      },
+      "scaler_train_only": {
+        "mean": [
+          -3.1949758529663086,
+          1.864431381225586,
+          6.315934658050537,
+          0.46575725078582764,
+          0.09381605684757233,
+          -0.17796342074871063
+        ],
+        "std": [
+          4.548984050750732,
+          3.249617576599121,
+          4.4535627365112305,
+          51.12717819213867,
+          116.22234344482422,
+          59.688873291015625
+        ]
+      },
+      "imputation": {
+        "missing_before": 13,
+        "missing_after": 0,
+        "missing_ratio_pct": 0.0023
+      }
+    },
+    "model": {
+      "architecture": "FitMateMultiTask1DCNN",
+      "tasks": [
+        "exercise_5class",
+        "risk_fatigue_3class"
+      ],
+      "total_parameters": 16912,
+      "best_val_epoch": 17,
+      "best_val_accuracy": 1.0,
+      "best_val_risk_accuracy": 1.0,
+      "fp32_est_size_kb": 66.062,
+      "quantized_model_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\fitmate_1d_cnn_int8.pt",
+      "quantized_size_kb": 22.486,
+      "size_budget_kb": 250.0,
+      "size_passed": true
+    },
+    "test_metrics": {
+      "fp32_accuracy": 1.0,
+      "fp32_macro_f1": 1.0,
+      "fp32_risk_accuracy": 1.0,
+      "fp32_risk_macro_f1": 1.0,
+      "fp32_latency_ms": 0.0941,
+      "int8_accuracy": 1.0,
+      "int8_macro_f1": 1.0,
+      "int8_confusion_matrix": [
+        [
+          23,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          23,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          23,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          23,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          23
+        ]
+      ],
+      "int8_risk_accuracy": 1.0,
+      "int8_risk_macro_f1": 1.0,
+      "int8_risk_confusion_matrix": [
+        [
+          67,
+          0,
+          0
+        ],
+        [
+          0,
+          24,
+          0
+        ],
+        [
+          0,
+          0,
+          24
+        ]
+      ],
+      "int8_latency_ms": 0.1148,
+      "standalone_rep_counting_accuracy": 0.9739,
+      "standalone_rep_mae": 0.0261,
+      "non_exercise_shake_rejection_rate": 1.0,
+      "accuracy_passed": true
+    }
+  },
+  "fft_tremor_analysis": {
+    "baseline_psd": 0.003175,
+    "sample_normal_tremor_ratio": 1.338,
+    "sample_fatigue_tremor_ratio": 12.4598,
+    "normal_specificity": 1.0,
+    "fatigue_sensitivity": 1.0,
+    "overall_accuracy": 1.0,
+    "passed": true
+  },
+  "double_shake_fsm": {
+    "true_positive_rate": 1.0,
+    "true_negative_rate": 1.0,
+    "overall_accuracy": 1.0,
+    "passed": true
+  },
+  "json_schema_integrity": {
+    "imu_payload_valid": true,
+    "signal_result_valid": true
+  }
+}

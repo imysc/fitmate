@@ -1,0 +1,103 @@
+{
+  "experiment": "Sim-to-Real Domain Adaptation on Galaxy Watch 7 Real Gym Data (Chest, Shoulder, Back, Arms & Idle)",
+  "evaluated_at": "2026-12-16",
+  "real_csv_files": 52,
+  "real_windows_50hz": 1655,
+  "real_class_distribution": {
+    "idle_0": 326,
+    "squat_1": 1,
+    "bench_2": 684,
+    "deadlift_back_3": 515,
+    "curl_4": 129
+  },
+  "real_risk_distribution": {
+    "normal_0": 608,
+    "fatigue_1": 674,
+    "hazard_2": 373
+  },
+  "merged_total_windows": 2405,
+  "real_only_test_count": 244,
+  "before_synthetic_only_on_real": {
+    "exercise_accuracy": 0.0827,
+    "risk_accuracy": 0.3191,
+    "root_causes": [
+      "Galaxy Watch 7 actual 100Hz gyro vs 50Hz model assumption",
+      "Sim-to-Real sensor orientation & biomechanics domain gap"
+    ]
+  },
+  "after_domain_adapted_int8_on_real_test": {
+    "exercise_accuracy": 0.8279,
+    "exercise_macro_f1": 0.6431,
+    "risk_accuracy": 0.6885,
+    "risk_macro_f1": 0.6813,
+    "exercise_confusion_matrix_5x5": [
+      [
+        29,
+        0,
+        3,
+        10,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        91,
+        8,
+        0
+      ],
+      [
+        8,
+        0,
+        3,
+        70,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        1,
+        12
+      ]
+    ],
+    "risk_confusion_matrix_3x3": [
+      [
+        65,
+        16,
+        9
+      ],
+      [
+        18,
+        67,
+        14
+      ],
+      [
+        9,
+        10,
+        36
+      ]
+    ]
+  },
+  "merged_test_summary": {
+    "test_count": 359,
+    "int8_exercise_accuracy": 0.883,
+    "int8_exercise_macro_f1": 0.9014,
+    "int8_risk_accuracy": 0.7855,
+    "int8_risk_macro_f1": 0.7737,
+    "int8_model_size_kb": 22.486,
+    "wear_json_size_kb": 70.073,
+    "int8_latency_ms": 0.0894,
+    "standalone_rep_counting_accuracy": 0.9304,
+    "standalone_rep_mae": 0.1309,
+    "non_exercise_shake_rejection_rate": 0.8611,
+    "pytorch_kotlin_parity_rate": 1.0,
+    "max_logit_diff": 1e-06
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "overall_passed": true,
+  "mediapipe_pose_landmarker": {
+    "task_file_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\pose_landmarker_lite.task",
+    "downloaded_now": true,
+    "file_size_mb": 5.51,
+    "landmarker_initialized": true,
+    "mediapipe_graph_callable": true,
+    "passed": true
+  },
+  "mm_fit_pipeline_and_retrain": {
+    "raw_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit_raw",
+    "converted_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit",
+    "total_converted_windows": 750,
+    "subjects_processed": [
+      "w01",
+      "w02",
+      "w03"
+    ],
+    "dataset_source": "mm_fit_local:C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit",
+    "quantized_size_kb": 21.46,
+    "int8_accuracy": 1.0,
+    "standalone_rep_counting_accuracy": 1.0,
+    "passed": true
+  },
+  "local_sllm_and_api_env": {
+    "ollama_installed": true,
+    "ollama_models": [
+      "dotnote-gemma:latest"
+    ],
+    "env_bindings": {
+      "GEMINI_API_KEY": false,
+      "NOTION_TOKEN": false,
+      "NOTION_PARENT_PAGE_ID": false,
+      "FITMATE_SLLM_URL": null,
+      "FITMATE_SLLM_MODEL": "gemma2:2b"
+    }
+  }
+}

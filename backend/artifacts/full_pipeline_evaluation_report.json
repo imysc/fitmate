@@ -1,0 +1,77 @@
+{
+  "project": "FitMate Full End-to-End Pipeline (Step 1 ~ Step 5)",
+  "overall_passed": true,
+  "step1_2_on_device_dl_and_signal": {
+    "quantized_size_kb": 21.46,
+    "int8_accuracy": 1.0,
+    "standalone_rep_counting_accuracy": 1.0,
+    "fft_tremor_accuracy": 1.0,
+    "double_shake_fsm_accuracy": 1.0
+  },
+  "step3_vision_and_fast_path": {
+    "hazard_f1_score": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_compute_ms": 0.0499,
+    "mean_estimated_e2e_ms": 65.0499,
+    "max_estimated_e2e_ms": 65.098,
+    "max_sync_skew_ms": 6.0,
+    "vbt_good_drop_rate": 0.0444,
+    "vbt_fatigued_drop_rate": 0.4673,
+    "passed": true
+  },
+  "step4_5_slow_path_and_mcp": {
+    "gemma_2b_int4_active": true,
+    "slow_path_scenarios": [
+      {
+        "set_id": "set_01_overload",
+        "expected_state": "AUTONOMOUS_OVERLOAD",
+        "predicted_state": "AUTONOMOUS_OVERLOAD",
+        "next_weight_kg": 102.5,
+        "next_reps": 12,
+        "next_rest_sec": 60,
+        "total_slow_path_ms": 536.92,
+        "sllm_used": true,
+        "reasoning": "[Gemma-2-2B-IT INT4] 근력 운동 중 힘과 균형을 유지하는 데 도움을 주기 위해 다음 세트의 무게를 늘리고 12회까지 꾸준히 훈련해 보세요.",
+        "mcp_calls_executed": 3,
+        "passed": true
+      },
+      {
+        "set_id": "set_02_deload",
+        "expected_state": "AUTONOMOUS_DELOAD",
+        "predicted_state": "AUTONOMOUS_DELOAD",
+        "next_weight_kg": 90.0,
+        "next_reps": 7,
+        "next_rest_sec": 90,
+        "total_slow_path_ms": 569.264,
+        "sllm_used": true,
+        "reasoning": "[Gemma-2-2B-IT INT4] **근력량 감소를 위한 낮은 힘으로 7회 반복 운동을 시도해보세요. 몸의 움직임을 주의 깊게 관찰하고, 균형을 유지하는 것이 중요합니다.**",
+        "mcp_calls_executed": 3,
+        "passed": true
+      },
+      {
+        "set_id": "set_03_injury",
+        "expected_state": "INJURY_STOP",
+        "predicted_state": "INJURY_STOP",
+        "next_weight_kg": 90.0,
+        "next_reps": 0,
+        "next_rest_sec": 180,
+        "total_slow_path_ms": 452.289,
+        "sllm_used": true,
+        "reasoning": "[Gemma-2-2B-IT INT4] Squat exercise with high tremor and valgus violation rate suggests potential injury risk.  Rest for 180 seconds and avoid further exercise until symptoms subside.",
+        "mcp_calls_executed": 3,
+        "passed": true
+      }
+    ],
+    "fleek_ui_automation_success_rate": 1.0,
+    "fleek_vision_parse_accuracy": 1.0,
+    "zero_touch_completion_rate": 1.0,
+    "external_mcp": {
+      "calendar_periodization_adjusted": 1,
+      "notion_soap_markdown_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\sample_soap_report.md",
+      "health_connect_status": "SYNCED",
+      "passed": true
+    },
+    "passed": true
+  }
+}

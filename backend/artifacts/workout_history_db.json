@@ -1,0 +1,330 @@
+{
+  "current_routine": {
+    "exercise_name": "deadlift",
+    "target_weight_kg": 120.0,
+    "target_reps": 5
+  },
+  "sessions": [
+    {
+      "recorded_at": "2026-11-17 22:33:51",
+      "summary": {
+        "set_id": "set_20261117_223351",
+        "exercise_name": "squat",
+        "completed_reps": 2,
+        "planned_reps": 8,
+        "current_weight_kg": 100.0,
+        "vbt_drop_rate": 0.2,
+        "peak_tremor_ratio": 1.0,
+        "valgus_violation_rate": 0.4,
+        "rmssd_ms": 32.0,
+        "schema_version": "1.0"
+      },
+      "decision": {
+        "set_id": "set_20261117_223351",
+        "state_class": "INJURY_STOP",
+        "next_rest_sec": 180,
+        "next_target_reps": 0,
+        "next_target_weight_kg": 100.0,
+        "reasoning": "관절 내전 이탈률(0.40) 임계치 초과로 당일 잔여 세트 중단 및 재활 전환",
+        "mcp_tool_calls": [
+          {
+            "server": "ui_automation_mcp",
+            "tool": "fleek_abort_and_clear_remaining",
+            "arguments": {
+              "exercise": "squat",
+              "completed_reps": 2,
+              "reason": "ACUTE_VALGUS_RISK"
+            }
+          },
+          {
+            "server": "google_calendar_mcp",
+            "tool": "replace_with_rehab_session",
+            "arguments": {
+              "exercise": "squat",
+              "injury_signal": "knee_valgus",
+              "days_ahead": 3
+            }
+          },
+          {
+            "server": "audio_timer_mcp",
+            "tool": "tts_coaching",
+            "arguments": {
+              "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+            }
+          }
+        ],
+        "latency_ms": 0.018,
+        "schema_version": "1.0"
+      },
+      "mcp_results": [
+        {
+          "server": "ui_automation_mcp",
+          "tool": "fleek_abort_and_clear_remaining",
+          "status": "OK",
+          "recorded_partial_reps": "2",
+          "remaining_sets_deleted": true,
+          "reason": "ACUTE_VALGUS_RISK"
+        },
+        {
+          "server": "google_calendar_mcp",
+          "tool": "replace_with_rehab_session",
+          "status": "OK",
+          "updated_event": {
+            "event_id": "cal_001",
+            "date": "2026-11-20",
+            "title": "[FitMate 자율 전환] lower_body 재활 및 가동성 스트레칭 (knee_valgus 보호)",
+            "body_part": "lower_body",
+            "intensity": "REHAB_LOW",
+            "status": "RESCHEDULED_REHAB",
+            "original_title": "하체 근비대 루틴 (Barbell Squat / Deadlift)"
+          }
+        },
+        {
+          "server": "audio_timer_mcp",
+          "tool": "tts_coaching",
+          "status": "EXECUTED",
+          "args": {
+            "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+          }
+        }
+      ],
+      "soap_markdown_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\latest_soap_report.md",
+      "health_connect": {
+        "record_type": "ExerciseSessionRecord",
+        "metadata": {
+          "client_record_id": "set_20261117_223351",
+          "data_origin": "com.fitmate.mobile"
+        },
+        "exercise_type": "SQUAT",
+        "duration_seconds": 180,
+        "heart_rate_avg_bpm": 142,
+        "hrv_rmssd_ms": 32.0,
+        "total_volume_kg": 200.0,
+        "active_calories_kcal": 24.0
+      }
+    },
+    {
+      "recorded_at": "2026-11-18 19:26:15",
+      "summary": {
+        "set_id": "set_20261118_192615",
+        "exercise_name": "squat",
+        "completed_reps": 2,
+        "planned_reps": 8,
+        "current_weight_kg": 100.0,
+        "vbt_drop_rate": 0.2,
+        "peak_tremor_ratio": 1.0,
+        "valgus_violation_rate": 0.4,
+        "rmssd_ms": 32.0,
+        "schema_version": "1.0"
+      },
+      "decision": {
+        "set_id": "set_20261118_192615",
+        "state_class": "INJURY_STOP",
+        "next_rest_sec": 180,
+        "next_target_reps": 0,
+        "next_target_weight_kg": 100.0,
+        "reasoning": "관절 내전 이탈률(0.40) 임계치 초과로 당일 잔여 세트 중단 및 재활 전환",
+        "mcp_tool_calls": [
+          {
+            "server": "ui_automation_mcp",
+            "tool": "fleek_abort_and_clear_remaining",
+            "arguments": {
+              "exercise": "squat",
+              "completed_reps": 2,
+              "reason": "ACUTE_VALGUS_RISK"
+            }
+          },
+          {
+            "server": "google_calendar_mcp",
+            "tool": "replace_with_rehab_session",
+            "arguments": {
+              "exercise": "squat",
+              "injury_signal": "knee_valgus",
+              "days_ahead": 3
+            }
+          },
+          {
+            "server": "audio_timer_mcp",
+            "tool": "tts_coaching",
+            "arguments": {
+              "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+            }
+          }
+        ],
+        "latency_ms": 0.0126,
+        "schema_version": "1.0"
+      },
+      "mcp_results": [
+        {
+          "server": "ui_automation_mcp",
+          "tool": "fleek_abort_and_clear_remaining",
+          "status": "OK",
+          "recorded_partial_reps": "2",
+          "remaining_sets_deleted": true,
+          "reason": "ACUTE_VALGUS_RISK"
+        },
+        {
+          "server": "google_calendar_mcp",
+          "tool": "replace_with_rehab_session",
+          "status": "OK",
+          "updated_event": {
+            "event_id": "cal_001",
+            "date": "2026-11-20",
+            "title": "[FitMate 자율 전환] lower_body 재활 및 가동성 스트레칭 (knee_valgus 보호)",
+            "body_part": "lower_body",
+            "intensity": "REHAB_LOW",
+            "status": "RESCHEDULED_REHAB",
+            "original_title": "하체 근비대 루틴 (Barbell Squat / Deadlift)"
+          }
+        },
+        {
+          "server": "audio_timer_mcp",
+          "tool": "tts_coaching",
+          "status": "EXECUTED",
+          "args": {
+            "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+          }
+        }
+      ],
+      "soap_markdown_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\latest_soap_report.md",
+      "health_connect": {
+        "record_type": "ExerciseSessionRecord",
+        "metadata": {
+          "client_record_id": "set_20261118_192615",
+          "data_origin": "com.fitmate.mobile"
+        },
+        "exercise_type": "SQUAT",
+        "duration_seconds": 180,
+        "heart_rate_avg_bpm": 142,
+        "hrv_rmssd_ms": 32.0,
+        "total_volume_kg": 200.0,
+        "active_calories_kcal": 24.0
+      }
+    },
+    {
+      "recorded_at": "2026-11-18 20:25:10",
+      "summary": {
+        "set_id": "set_20261118_202510",
+        "exercise_name": "squat",
+        "completed_reps": 2,
+        "planned_reps": 8,
+        "current_weight_kg": 100.0,
+        "vbt_drop_rate": 0.2,
+        "peak_tremor_ratio": 1.0,
+        "valgus_violation_rate": 0.4,
+        "rmssd_ms": 32.0,
+        "schema_version": "1.0"
+      },
+      "decision": {
+        "set_id": "set_20261118_202510",
+        "state_class": "INJURY_STOP",
+        "next_rest_sec": 180,
+        "next_target_reps": 0,
+        "next_target_weight_kg": 100.0,
+        "reasoning": "[Gemma-2-2B-IT INT4]  squat exercise is showing signs of injury, so rest for 180 seconds and resume with lighter weight.",
+        "mcp_tool_calls": [
+          {
+            "server": "ui_automation_mcp",
+            "tool": "fleek_abort_and_clear_remaining",
+            "arguments": {
+              "exercise": "squat",
+              "completed_reps": 2,
+              "reason": "ACUTE_VALGUS_RISK"
+            }
+          },
+          {
+            "server": "google_calendar_mcp",
+            "tool": "replace_with_rehab_session",
+            "arguments": {
+              "exercise": "squat",
+              "injury_signal": "knee_valgus",
+              "days_ahead": 3
+            }
+          },
+          {
+            "server": "audio_timer_mcp",
+            "tool": "tts_coaching",
+            "arguments": {
+              "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+            }
+          }
+        ],
+        "latency_ms": 622.9004,
+        "schema_version": "1.0"
+      },
+      "mcp_results": [
+        {
+          "server": "ui_automation_mcp",
+          "tool": "fleek_abort_and_clear_remaining",
+          "status": "OK",
+          "recorded_partial_reps": "2",
+          "remaining_sets_deleted": true,
+          "reason": "ACUTE_VALGUS_RISK"
+        },
+        {
+          "server": "google_calendar_mcp",
+          "tool": "replace_with_rehab_session",
+          "status": "OK",
+          "updated_event": {
+            "event_id": "cal_001",
+            "date": "2026-11-20",
+            "title": "[FitMate 자율 전환] lower_body 재활 및 가동성 스트레칭 (knee_valgus 보호)",
+            "body_part": "lower_body",
+            "intensity": "REHAB_LOW",
+            "status": "RESCHEDULED_REHAB",
+            "original_title": "하체 근비대 루틴 (Barbell Squat / Deadlift)"
+          }
+        },
+        {
+          "server": "audio_timer_mcp",
+          "tool": "tts_coaching",
+          "status": "EXECUTED",
+          "args": {
+            "text": "부상 예방을 위해 해당 부위 잔여 세트를 종료하고 냉찜질을 권장합니다."
+          }
+        }
+      ],
+      "soap_markdown_path": "C:\\Users\\scyoo\\Desktop\\fitmate\\backend\\artifacts\\latest_soap_report.md",
+      "health_connect": {
+        "record_type": "ExerciseSessionRecord",
+        "metadata": {
+          "client_record_id": "set_20261118_202510",
+          "data_origin": "com.fitmate.mobile"
+        },
+        "exercise_type": "SQUAT",
+        "duration_seconds": 180,
+        "heart_rate_avg_bpm": 142,
+        "hrv_rmssd_ms": 32.0,
+        "total_volume_kg": 200.0,
+        "active_calories_kcal": 24.0
+      }
+    }
+  ],
+  "calendar_events": [
+    {
+      "event_id": "cal_001",
+      "date": "2026-11-20",
+      "title": "[FitMate 자율 전환] lower_body 재활 및 가동성 스트레칭 (knee_valgus 보호)",
+      "body_part": "lower_body",
+      "intensity": "REHAB_LOW",
+      "status": "RESCHEDULED_REHAB",
+      "original_title": "하체 근비대 루틴 (Barbell Squat / Deadlift)"
+    },
+    {
+      "event_id": "cal_002",
+      "date": "2026-11-22",
+      "title": "상체 프레스 루틴 (Bench Press / Bicep Curl)",
+      "body_part": "upper_body",
+      "intensity": "MODERATE",
+      "status": "SCHEDULED"
+    },
+    {
+      "event_id": "cal_003",
+      "date": "2026-11-24",
+      "title": "차주 하체 스트렝스 루틴 (Heavy Squat)",
+      "body_part": "lower_body",
+      "intensity": "HIGH",
+      "status": "SCHEDULED"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "raw_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit_raw",
+  "output_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit",
+  "subjects_processed": [
+    "w01",
+    "w02",
+    "w03"
+  ],
+  "total_windows": 750,
+  "class_counts": {
+    "0": 150,
+    "1": 150,
+    "2": 150,
+    "3": 150,
+    "4": 150
+  },
+  "output_files": [
+    "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit\\windows.npy",
+    "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit\\labels.npy",
+    "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit\\rep_counts.npy",
+    "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\mm_fit\\subject_ids.npy"
+  ]
+}

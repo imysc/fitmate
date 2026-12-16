@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FitMate</string>
+    <string name="fitmate_accessibility_desc">FitMate가 운동 종료 직후 사용자 개입 없이 Fleek 앱에 수행 중량·횟수를 자동 기록하고 다음 세트 목표를 조정합니다.</string>
+</resources>

@@ -1,0 +1,7 @@
+{
+  "raw_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\watch_real_raw",
+  "output_dir": "C:\\Users\\scyoo\\Desktop\\fitmate\\data\\watch_real_converted",
+  "target_fs_hz": 50.0,
+  "csv_files_found": 52,
+  "total_windows": 1655
+}

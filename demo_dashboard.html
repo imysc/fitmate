@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitMate (핏메이트) 온디바이스 AI 에이전트 실시간 시연 대시보드</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --indigo: #6366f1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .title h1 { font-size: 1.45rem; font-weight: 700; color: #fff; }
+    .title p { font-size: 0.85rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn.active { background: #0e7490; border-color: var(--cyan); color: #fff; }
+    .btn.danger.active { background: #be123c; border-color: var(--rose); }
+    .btn.warn.active { background: #b45309; border-color: var(--amber); }
+    .btn.good.active { background: #047857; border-color: var(--emerald); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 1024px) {
+      .col-4, .col-6, .col-8 { grid-column: span 12; }
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 0.95rem; font-weight: 700; color: #f9fafb; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.18); color: var(--emerald); }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge.danger { background: rgba(244, 63, 94, 0.22); color: var(--rose); }
+    .badge.cyan { background: rgba(34, 211, 238, 0.18); color: var(--cyan); }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .label { font-size: 0.75rem; color: var(--muted); }
+    .kpi .val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; color: #fff; }
+    .kpi .sub { font-size: 0.72rem; color: var(--cyan); margin-top: 2px; }
+    @media (max-width: 768px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+    canvas { width: 100%; background: #090d16; border-radius: 8px; border: 1px solid #1e293b; display: block; }
+
+    .fleek-phone {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .fleek-app-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      color: #a5b4fc;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 1fr 68px;
+      gap: 8px;
+      align-items: center;
+      background: #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      transition: all 0.25s ease;
+    }
+    .set-row.deleted { opacity: 0.35; text-decoration: line-through; background: rgba(244, 63, 94, 0.12); }
+    .set-input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: #fff;
+      font-family: monospace;
+      text-align: center;
+    }
+    .set-input.updated { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    .check-pill {
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .check-pill.done { background: rgba(16, 185, 129, 0.2); color: var(--emerald); }
+    .check-pill.abort { background: rgba(244, 63, 94, 0.2); color: var(--rose); }
+    .check-pill.wait { background: #334155; color: var(--muted); }
+
+    pre {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre-wrap;
+    }
+    .tab-bar { display: flex; gap: 6px; margin-bottom: 8px; }
+    .tab {
+      background: #1f2937;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--indigo); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">
+      <h1>FitMate (핏메이트) 무개입 자율 코칭 AI 에이전트 대시보드</h1>
+      <p>Fast Path(&le;90ms 부상 차단) &middot; Slow Path(&le;1.5s SLLM 재계획) &middot; INT8 1D-CNN(21.46KB) &middot; Fleek UI Automation MCP</p>
+    </div>
+    <div class="controls">
+      <button class="btn good active" onclick="selectScenario('overload', this)">1. 컨디션 호조 (Overload)</button>
+      <button class="btn warn" onclick="selectScenario('deload', this)">2. 근피로 누적 (Deload)</button>
+      <button class="btn danger" onclick="selectScenario('injury', this)">3. 급성 부상 위험 (Injury Stop)</button>
+      <button class="btn" onclick="selectScenario('watch_only', this)">4. 워치 단독 모드 (Offline 1D-CNN)</button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="label">에이전트 상태 판정</div>
+      <div class="val" id="kpi-state">AUTONOMOUS_OVERLOAD</div>
+      <div class="sub" id="kpi-mode">모드 1: S24+ 비전 + Watch 7 퓨전</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Fast Path / Slow Path 지연</div>
+      <div class="val" id="kpi-latency">65.0 ms / 0.05 ms</div>
+      <div class="sub" id="kpi-sync">BLE+비전 동기화 오차: 4.0 ms (&lt; 10ms)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">VBT 저하율 / 8~12Hz 떨림(TR)</div>
+      <div class="val" id="kpi-fatigue">5.8% / 1.18x</div>
+      <div class="sub" id="kpi-valgus">무릎 내전: 2.1&deg; (1.8 cm)</div>
+    </div>
+    <div class="kpi">
+      <div class="label">워치 1D-CNN (INT8) &amp; FSM</div>
+      <div class="val" id="kpi-dl">squat &middot; 10회</div>
+      <div class="sub" id="kpi-fsm">손목 2회 털기 FSM 개시 (|&omega;_z|=485&deg;/s)</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card col-4">
+      <div class="card-header">
+        <span class="card-title">3D 하체 관절 정렬 (MediaPipe Pose)</span>
+        <span class="badge ok" id="badge-pose">SAFE ALIGNMENT</span>
+      </div>
+      <canvas id="poseCanvas" width="360" height="260"></canvas>
+    </div>
+
+    <div class="card col-4">
+      <div class="card-header">
+        <span class="card-title">128-pt FFT 스펙트럼 (8~12Hz Tremor)</span>
+        <span class="badge cyan" id="badge-fft">TR = 1.18x</span>
+      </div>
+      <canvas id="fftCanvas" width="360" height="260"></canvas>
+    </div>
+
+    <div class="card col-4">
+      <div class="card-header">
+        <span class="card-title">[방안 A] Fleek 무개입 대리 제어 MCP</span>
+        <span class="badge ok" id="badge-fleek">ACCESSIBILITY AUTO</span>
+      </div>
+      <div class="fleek-phone">
+        <div class="fleek-app-bar">
+          <span>Fleek &middot; 바벨 스쿼트</span>
+          <span id="fleek-rest-timer">휴식 타이머: 60s (130 BPM)</span>
+        </div>
+        <div class="set-row">
+          <span>SET 1</span>
+          <div class="set-input" id="f-s1-w">100.0 kg</div>
+          <div class="set-input" id="f-s1-r">10 회</div>
+          <div class="check-pill done" id="f-s1-c">완료 &#10003;</div>
+        </div>
+        <div class="set-row" id="f-s2-row">
+          <span>SET 2</span>
+          <div class="set-input updated" id="f-s2-w">102.5 kg</div>
+          <div class="set-input updated" id="f-s2-r">12 회</div>
+          <div class="check-pill wait" id="f-s2-c">자동 수정</div>
+        </div>
+        <p style="font-size:0.76rem; color:var(--muted); margin-top:8px;" id="fleek-desc">
+          사용자 터치 0회: Slow Path가 Fleek 노드에 완료 체크 및 다음 세트 증량(+2.5kg, +2회)을 자동 기입했습니다.
+        </p>
+      </div>
+    </div>
+
+    <div class="card col-12">
+      <div class="card-header">
+        <span class="card-title">실시간 모듈 간 JSON 패킷 &amp; 외부 MCP 출력 (Notion SOAP / Calendar)</span>
+        <div class="tab-bar">
+          <button class="tab active" onclick="switchTab('json', this)">Fast/Slow Path JSON</button>
+          <button class="tab" onclick="switchTab('soap', this)">Notion SOAP 리포트</button>
+        </div>
+      </div>
+      <pre id="outputViewer"></pre>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      overload: {
+        state: "AUTONOMOUS_OVERLOAD",
+        mode: "모드 1: S24+ 비전 + Watch 7 퓨전",
+        latency: "65.0 ms / 0.05 ms",
+        sync: "BLE+비전 동기화 오차: 4.0 ms (< 10ms)",
+        fatigue: "5.8% / 1.18x",
+        valgus: "무릎 내전: 2.1° (1.8 cm)",
+        dl: "squat · 10회 완료",
+        fsm: "손목 2회 털기 FSM 개시 (|ω_z|=485°/s)",
+        poseBadge: ["SAFE ALIGNMENT", "ok"],
+        fftBadge: ["TR = 1.18x (정상)", "ok"],
+        valgusPx: 4,
+        tremorAmp: 0.18,
+        fleek: {
+          timer: "휴식 60s (130 BPM)",
+          s1w: "100.0 kg", s1r: "10 회", s1c: ["완료 ✓", "done"],
+          s2w: "102.5 kg", s2r: "12 회", s2c: ["자동 증량", "wait"], s2Deleted: false,
+          desc: "사용자 터치 0회: VBT 저하율 5.8%(<10%) 판정으로 다음 세트 +2.5kg / +2회를 Fleek UI에 자동 기입했습니다."
+        },
+        json: {
+          path_type: "SLOW_PATH",
+          set_id: "set_01_overload",
+          state_class: "AUTONOMOUS_OVERLOAD",
+          metrics: { vbt_drop_rate: 0.058, peak_tremor_ratio: 1.18, knee_valgus_deg: 2.1, rmssd_ms: 42.0 },
+          next_plan: { target_weight_kg: 102.5, target_reps: 12, rest_sec: 60 },
+          mcp_tool_calls: [
+            { server: "ui_automation_mcp", tool: "fleek_record_and_adjust", arguments: { completed_weight_kg: 100.0, completed_reps: 10, next_weight_kg: 102.5, next_reps: 12 } },
+            { server: "media_timer_mcp", tool: "set_rest_timer_and_bpm", arguments: { rest_sec: 60, target_bpm: 130 } }
+          ]
+        },
+        soap: `# [FitMate SOAP 리포트] set_01_overload (squat)\n- 에이전트 판정: AUTONOMOUS_OVERLOAD\n- S: RMSSD 42.0ms (자율신경 회복 양호)\n- O: VBT 저하율 5.8%, 8~12Hz TR 1.18x, 무릎 내전 2.1°\n- A: 신경근 출력 최상위 상태 유지\n- P: 차세트 102.5kg x 12회 자동 증량 및 Fleek 동기화 완료`
+      },
+      deload: {
+        state: "AUTONOMOUS_DELOAD",
+        mode: "모드 1: S24+ 비전 + Watch 7 퓨전",
+        latency: "65.1 ms / 0.03 ms",
+        sync: "BLE+비전 동기화 오차: 5.0 ms (< 10ms)",
+        fatigue: "39.0% / 2.34x",
+        valgus: "무릎 내전: 4.2° (3.5 cm)",
+        dl: "squat · 10회 완료",
+        fsm: "미세 근피로 진전 10.2Hz 급증 감지",
+        poseBadge: ["MODERATE DRIFT", "warn"],
+        fftBadge: ["TR = 2.34x (피로 한계)", "warn"],
+        valgusPx: 12,
+        tremorAmp: 0.72,
+        fleek: {
+          timer: "휴식 90s (72 BPM 이완)",
+          s1w: "100.0 kg", s1r: "10 회", s1c: ["완료 ✓", "done"],
+          s2w: "90.0 kg", s2r: "7 회", s2c: ["자동 감량", "wait"], s2Deleted: false,
+          desc: "8~12Hz 떨림(2.34x) 및 VBT 저하(39%) 감지로 중량 -10%(90kg), 목표 7회 감축, 휴식 90초로 자동 수정했습니다."
+        },
+        json: {
+          path_type: "SLOW_PATH",
+          set_id: "set_02_deload",
+          state_class: "AUTONOMOUS_DELOAD",
+          metrics: { vbt_drop_rate: 0.39, peak_tremor_ratio: 2.34, knee_valgus_deg: 4.2, rmssd_ms: 22.5 },
+          next_plan: { target_weight_kg: 90.0, target_reps: 7, rest_sec: 90 },
+          mcp_tool_calls: [
+            { server: "ui_automation_mcp", tool: "fleek_record_and_adjust", arguments: { completed_weight_kg: 100.0, completed_reps: 10, next_weight_kg: 90.0, next_reps: 7 } },
+            { server: "media_timer_mcp", tool: "set_rest_timer_and_bpm", arguments: { rest_sec: 90, target_bpm: 72 } }
+          ]
+        },
+        soap: `# [FitMate SOAP 리포트] set_02_deload (squat)\n- 에이전트 판정: AUTONOMOUS_DELOAD\n- S: RMSSD 22.5ms, 평균 심박 154bpm (피로 누적)\n- O: VBT 저하율 39.0%, 8~12Hz TR 2.34x, 무릎 내전 4.2°\n- A: 신경근 피로 임계 도달 (부상 전 선제 감량 구간)\n- P: 3세트 90.0kg x 7회 자동 감량, 90s 휴식, 차주 고강도 루틴 +1일 주기화 이연`
+      },
+      injury: {
+        state: "INJURY_STOP",
+        mode: "Fast Path 실시간 부상 차단 발동!",
+        latency: "65.1 ms (<= 90ms 충족)",
+        sync: "BLE+비전 동기화 오차: 3.0 ms (< 10ms)",
+        fatigue: "22.0% / 1.70x",
+        valgus: "무릎 내전: 11.4° (9.8 cm 위험!)",
+        dl: "squat · 4회 중 강제 중단",
+        fsm: "Watch 7 강제 장진동(800ms) + TTS 경고",
+        poseBadge: ["ACUTE VALGUS >= 8°", "danger"],
+        fftBadge: ["TR = 1.70x", "warn"],
+        valgusPx: 34,
+        tremorAmp: 0.45,
+        fleek: {
+          timer: "냉찜질/안정 가이드 (180s)",
+          s1w: "90.0 kg", s1r: "4 회", s1c: ["부상 중단", "abort"],
+          s2w: "삭제됨", s2r: "0 회", s2c: ["제거됨", "abort"], s2Deleted: true,
+          desc: "무릎 내전 11.4°(9.8cm) 감지로 65.1ms 내 세트 강제 중단! Fleek 잔여 세트 삭제 및 Google Calendar 재활 일정 대체 완료."
+        },
+        json: {
+          path_type: "FAST_PATH -> SLOW_PATH",
+          status: "INJURY_STOP",
+          fast_path_e2e_ms: 65.08,
+          metrics: { knee_valgus_deg: 11.4, knee_valgus_cm: 9.8, valgus_violation_rate: 0.38 },
+          actions: [
+            { target: "wear_os", command: "HAPTIC_LONG_WARNING", duration_ms: 800 },
+            { server: "ui_automation_mcp", tool: "fleek_abort_and_clear_remaining" },
+            { server: "google_calendar_mcp", tool: "replace_with_rehab_session", body_part: "lower_body" }
+          ]
+        },
+        soap: `# [FitMate SOAP 리포트] set_03_injury (squat)\n- 에이전트 판정: INJURY_STOP (긴급 보호)\n- S: RMSSD 19.0ms (급성 스트레스 반응)\n- O: 정면 무릎 내전 11.4° / 9.8cm (임계치 8°/8cm 초과)\n- A: 전방십자인대(ACL) 내반 스트레스 급성 부상 위험\n- P: 즉시 세트 중단, Fleek 잔여 세트 삭제, Google Calendar 차회 하체 세션을 재활/스트레칭으로 대체`
+      },
+      watch_only: {
+        state: "WATCH_STANDALONE (카메라 OFF)",
+        mode: "모드 2: Galaxy Watch 7 단독 (오프라인)",
+        latency: "1D-CNN 추론: 0.088 ms",
+        sync: "모델 크기: 21.46 KB (< 250KB)",
+        fatigue: "N/A (비전 Off) / 1.24x",
+        valgus: "단순 손 흔들기 100% 배제",
+        dl: "bicep_curl · 12회 카운팅",
+        fsm: "손목 2회 털기 FSM 개시 완료 (재연결 대기)",
+        poseBadge: ["CAMERA OFF (GYM)", "cyan"],
+        fftBadge: ["TR = 1.24x (정상)", "ok"],
+        valgusPx: 0,
+        tremorAmp: 0.22,
+        fleek: {
+          timer: "오프라인 로컬 큐 저장",
+          s1w: "15.0 kg", s1r: "12 회", s1c: ["로컬 로깅", "done"],
+          s2w: "15.0 kg", s2r: "12 회", s2c: ["동기화 대기", "wait"], s2Deleted: false,
+          desc: "공용 헬스장 카메라 Off 환경: 21.46KB INT8 1D-CNN과 3차 버터워스(0.2~4.0Hz) 필터로 단독 카운팅 후 스마트폰 재연결 시 일괄 동기화."
+        },
+        json: {
+          mode: "WATCH_STANDALONE_OFFLINE",
+          model: { name: "FitMate1DCNN_INT8", size_kb: 21.46, inference_ms: 0.088 },
+          signal_processing: { bandpass_hz: "0.2~4.0 (3rd Butterworth)", double_shake_fsm: "TRIGGERED" },
+          classification: { predicted_exercise: "bicep_curl", confidence: 0.996, counted_reps: 12, hand_shake_rejected: true }
+        },
+        soap: `# [FitMate 오프라인 동기화 요약] Watch 7 단독 세션\n- 운영 모드: 모드 2 (카메라 Off, 공용 헬스장)\n- 온디바이스 모델: FitMate1DCNN INT8 (21.46 KB, 추론 0.088 ms)\n- 결과: bicep_curl 12회 단독 카운팅 완료, 단순 손 흔들기 오탐 0건\n- 동기화: 스마트폰 BLE 재연결 즉시 Fleek 및 Health Connect 일괄 반영`
+      }
+    };
+
+    let currentScenario = "overload";
+    let currentTab = "json";
+
+    function selectScenario(key, btn) {
+      currentScenario = key;
+      document.querySelectorAll(".controls .btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    }
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-bar .tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      renderViewer();
+    }
+
+    function renderViewer() {
+      const s = SCENARIOS[currentScenario];
+      const viewer = document.getElementById("outputViewer");
+      viewer.textContent = currentTab === "json" ? JSON.stringify(s.json, null, 2) : s.soap;
+    }
+
+    function render() {
+      const s = SCENARIOS[currentScenario];
+      document.getElementById("kpi-state").textContent = s.state;
+      document.getElementById("kpi-mode").textContent = s.mode;
+      document.getElementById("kpi-latency").textContent = s.latency;
+      document.getElementById("kpi-sync").textContent = s.sync;
+      document.getElementById("kpi-fatigue").textContent = s.fatigue;
+      document.getElementById("kpi-valgus").textContent = s.valgus;
+      document.getElementById("kpi-dl").textContent = s.dl;
+      document.getElementById("kpi-fsm").textContent = s.fsm;
+
+      const pBadge = document.getElementById("badge-pose");
+      pBadge.textContent = s.poseBadge[0];
+      pBadge.className = `badge ${s.poseBadge[1]}`;
+
+      const fBadge = document.getElementById("badge-fft");
+      fBadge.textContent = s.fftBadge[0];
+      fBadge.className = `badge ${s.fftBadge[1]}`;
+
+      document.getElementById("fleek-rest-timer").textContent = s.fleek.timer;
+      document.getElementById("f-s1-w").textContent = s.fleek.s1w;
+      document.getElementById("f-s1-r").textContent = s.fleek.s1r;
+      const s1c = document.getElementById("f-s1-c");
+      s1c.textContent = s.fleek.s1c[0];
+      s1c.className = `check-pill ${s.fleek.s1c[1]}`;
+
+      document.getElementById("f-s2-w").textContent = s.fleek.s2w;
+      document.getElementById("f-s2-r").textContent = s.fleek.s2r;
+      const s2c = document.getElementById("f-s2-c");
+      s2c.textContent = s.fleek.s2c[0];
+      s2c.className = `check-pill ${s.fleek.s2c[1]}`;
+      document.getElementById("f-s2-row").className = s.fleek.s2Deleted ? "set-row deleted" : "set-row";
+      document.getElementById("fleek-desc").textContent = s.fleek.desc;
+
+      drawPose(s.valgusPx, currentScenario === "watch_only", currentScenario === "injury");
+      drawFft(s.tremorAmp);
+      renderViewer();
+    }
+
+    function drawPose(valgusPx, cameraOff, isDanger) {
+      const c = document.getElementById("poseCanvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      if (cameraOff) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CAMERA OFF (공용 헬스장 모드)", c.width / 2, c.height / 2 - 10);
+        ctx.font = "12px sans-serif";
+        ctx.fillText("Galaxy Watch 7 1D-CNN 단독 추적 활성", c.width / 2, c.height / 2 + 16);
+        return;
+      }
+
+      const lHip = [125, 48], rHip = [235, 48];
+      const lAnkle = [125, 222], rAnkle = [235, 222];
+      const lKnee = [125 + valgusPx, 136], rKnee = [235 - Math.round(valgusPx * 0.4), 136];
+
+      // 중립 정렬 기준선 (점선)
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(...lHip); ctx.lineTo(...lAnkle); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...rHip); ctx.lineTo(...rAnkle); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 골반 바 & 실제 다리 뼈대
+      ctx.strokeStyle = isDanger ? "#f43f5e" : "#22d3ee";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(...lHip); ctx.lineTo(...rHip); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...lHip); ctx.lineTo(...lKnee); ctx.lineTo(...lAnkle); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...rHip); ctx.lineTo(...rKnee); ctx.lineTo(...rAnkle); ctx.stroke();
+
+      [lHip, rHip, lKnee, rKnee, lAnkle, rAnkle].forEach(([x, y], idx) => {
+        ctx.fillStyle = (idx === 2 && isDanger) ? "#f43f5e" : "#10b981";
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+      });
+
+      if (valgusPx > 8) {
+        ctx.fillStyle = isDanger ? "#fda4af" : "#fcd34d";
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`← 내측 이탈(${isDanger ? "9.8cm / 11.4°" : "3.5cm / 4.2°"})`, lKnee[0] + 10, lKnee[1] + 4);
+      }
+    }
+
+    function drawFft(tremorAmp) {
+      const c = document.getElementById("fftCanvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // 8~12Hz 생리적 떨림 타깃 대역 음영 표시 (0~16Hz 축 기준)
+      const x8 = (8 / 16) * (c.width - 40) + 25;
+      const x12 = (12 / 16) * (c.width - 40) + 25;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.14)";
+      ctx.fillRect(x8, 20, x12 - x8, 200);
+      ctx.fillStyle = "#f59e0b";
+      ctx.font = "11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("8~12Hz Tremor Band", (x8 + x12) / 2, 34);
+
+      const bars = 32;
+      const bw = (c.width - 40) / bars;
+      for (let i = 0; i < bars; i++) {
+        const freq = (i / bars) * 16;
+        let mag = 0.08;
+        if (freq >= 0.8 && freq <= 2.2) mag = 0.78 - Math.abs(freq - 1.3) * 0.4;
+        if (freq >= 8.0 && freq <= 12.0) mag = tremorAmp * (1 - Math.abs(freq - 10.0) * 0.22);
+        const h = Math.max(4, mag * 175);
+        const x = 25 + i * bw;
+        const y = 220 - h;
+        ctx.fillStyle = (freq >= 8.0 && freq <= 12.0) ? (tremorAmp > 0.5 ? "#f43f5e" : "#f59e0b") : "#22d3ee";
+        ctx.fillRect(x, y, bw - 3, h);
+      }
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "11px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("0 Hz (동적 운동: 0.2~4Hz)", 25, 242);
+      ctx.textAlign = "right";
+      ctx.fillText("16 Hz", c.width - 15, 242);
+    }
+
+    render();
+  </script>
+</body>
+</html>

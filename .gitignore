@@ -1,0 +1,43 @@
+# ==========================================
+# 1. 민감 키 및 로컬 환경 설정 (보안 필수 제외)
+# ==========================================
+.env
+mobile_wear/local.properties
+*.keystore
+*.jks
+
+# ==========================================
+# 2. 대용량 모델(GitHub 100MB 초과) 및 가상환경
+# ==========================================
+.venv/
+backend/artifacts/gemma2_bin/
+*.bin
+
+# ==========================================
+# 3. 개인정보(모자이크 전 얼굴 노출 원본 영상) 및 미가공 캡처
+# ==========================================
+스크린샷/
+
+# ==========================================
+# 4. Python / Android 빌드 산출물 및 IDE 캐시
+# ==========================================
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+mobile_wear/.gradle/
+mobile_wear/build/
+mobile_wear/*/build/
+mobile_wear/.idea/
+*.apk
+*.aab
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# 5. 구버전 발표자료 · 중복 모델 · 임시 디버그 파일
+# ==========================================
+FitMate_Final_Presentation.pptx
+FitMate_Presentation.html
+backend/artifacts/pose_landmarker_lite.task
+backend/artifacts/fleek_ui_dump.xml
