@@ -1,168 +1,256 @@
 # FitMate (핏메이트) — 자율형 퍼스널 헬스케어 AI 에이전트
 
-> **프로젝트명**: AI 에이전트 핏메이트 만들기  
-> **작성자**: 윤석천 (학번: `2022145053`)  
-> **실기기 구현 환경**: Galaxy S24+ (`SM-S926N`, Exynos 2400) · Galaxy Watch 7 (`SM-L310`, Wear OS 5)
-
-**FitMate(핏메이트)**는 서로 다른 앱에 파편화되어 있는 **운동(Fleek) · 식단(Pillyze) · 체성분(InBody) · 수면(Samsung Health)** 데이터를 하나의 서비스로 자동 통합하고, 직접 수집·학습한 초경량 워치 딥러닝 모델(`INT8 Multi-Task 1D-CNN`)과 모바일 비전/OCR/LLM을 결합해 **관찰(Sense) → 판단(Decide) → 외부 앱 실행(Act) → 검증(Verify) → 회고(Reflect)**까지 수행하는 개인 헬스케어 AI 에이전트입니다.
+> **과제명**: AI 에이전트 핏메이트 만들기  
+> **개발자**: 윤석천 (학번: `2022145053`)  
+> **실기기 검증 환경**: Galaxy S24+ (`SM-S926N`, Exynos 2400) · Galaxy Watch 7 (`SM-L310`, Wear OS 5)  
+> **핵심 키워드**: `On-Device Multi-Task 1D-CNN (INT8)` · `Sim-to-Real Domain Adaptation` · `33-Joint 3D Pose` · `Android Accessibility & OCR Self-Healing` · `3-Tier Hybrid AI Agent`
 
 ---
 
-## 📎 최종 제출 산출물
+## 📎 제출 산출물 바로가기
 
-| 산출물 | 파일 경로 | 설명 |
+| 구분 | 파일 | 핵심 내용 |
 | :--- | :--- | :--- |
-| **발표자료 (PDF, 17p)** | [`FitMate_Presentation.pdf`](./FitMate_Presentation.pdf) | 개발 동기 · 3-Tier 아키텍처 · 1D-CNN 학습/수집 UI · 4대 앱 동기화 · 실기기 화면 |
-| **통합 시연 영상 (1분 52초)** | [`FitMate_Full_Demo.mp4`](./FitMate_Full_Demo.mp4) | 실제 헬스장 운동 코칭 · Fleek 자동 기입/복귀 · 33관절 복기 · 12종목 자율 수집 · Gemini 3.5 리포트 |
-| **상세 개발 경과 보고서** | [`PROGRESS_REPORT.md`](./PROGRESS_REPORT.md) | 2026.12.13 ~ 12.16 일자별 고도화 및 실전 트러블슈팅 상세 기록 |
-| **실측 도메인 적응 리포트** | [`backend/artifacts/real_gym_domain_adaptation_report.json`](./backend/artifacts/real_gym_domain_adaptation_report.json) | Galaxy Watch 7 52개 실측 CSV 기반 최신 정량 평가 결과 JSON |
-| **OCR 자가 복구 벤치마크** | [`backend/artifacts/ocr_self_healing_benchmark.json`](./backend/artifacts/ocr_self_healing_benchmark.json) | 상용 앱 UI 구조 변이 20건 대상 자가 복구 정량 검증 (`0% → 100%`) |
+| **최종 발표자료 (PDF, 17p)** | [`FitMate_Presentation.pdf`](./FitMate_Presentation.pdf) | 개발 동기 · 3-Tier 아키텍처 · 1D-CNN 학습 & 워치 수집 UI · 4대 앱 동기화 원리 · 실기기 화면 |
+| **통합 시연 영상 (1분 52초)** | [`FitMate_Full_Demo.mp4`](./FitMate_Full_Demo.mp4) | 실제 헬스장 33관절·심박·근떨림 코칭 → Fleek 자동 기입·복귀 → 관절 리플레이 → 12종목 수집·Gemini 3.5 리포트 |
+| **일자별 상세 개발 보고서** | [`PROGRESS_REPORT.md`](./PROGRESS_REPORT.md) | 2026.12.13 ~ 12.16 구현 고도화·실측 데이터 수집·트러블슈팅 상세 타임라인 |
+| **도메인 적응 평가 JSON** | [`backend/artifacts/real_gym_domain_adaptation_report.json`](./backend/artifacts/real_gym_domain_adaptation_report.json) | 실제 헬스장 52개 CSV(`1,655` 윈도우) 기반 Sim-to-Real 정량 평가 결과 |
+| **OCR 자가 복구 벤치마크** | [`backend/artifacts/ocr_self_healing_benchmark.json`](./backend/artifacts/ocr_self_healing_benchmark.json) | UI 구조 변이 20건 대상 자가 복구 검증 (`0% → 100%`, 팝업 10건 자동 해제) |
+| **전체 파이프라인 검증 JSON** | [`backend/artifacts/full_pipeline_evaluation_report.json`](./backend/artifacts/full_pipeline_evaluation_report.json) | Fast Path(`65.05ms`) · Slow Path(`Gemma-2B INT4`) · 종단간 검증 리포트 |
 
 ---
 
-## 1. 개발 동기 및 5단계 Closed-Loop 에이전트 구조
+## 1. 프로젝트 개요 및 개발 동기 (Why FitMate?)
 
-평소 몸을 관리할 때 **운동(Fleek) · 식단(Pillyze) · 체성분(InBody) · 수면(Samsung Health)**이 각각 별도 앱에 고립되어 있어, 수면 부족이나 식단 편중을 반영한 통합 판단이 어렵고 운동 중 세트마다 수기 입력해야 하는 마찰이 존재합니다. FitMate는 이를 해결하기 위해 다음 5단계 자율 루프를 실기기에서 완결합니다.
+### 1.1 실제 현장에서 출발한 문제의식
+운동을 꾸준히 하며 몸을 체계적으로 관리하려면 **① 운동 기록(Fleek)**, **② 식단·영양(Pillyze)**, **③ 체성분 추세(InBody)**, **④ 수면·회복(Samsung Health)**의 4가지 축을 함께 봐야 합니다. 예를 들어 전날 34,000kg 이상의 고볼륨 상체 훈련을 소화했는데 그날 밤 수면이 4시간 30분에 불과했다면, 다음 날은 고중량 증량이 아니라 즉각적인 디로딩(Deloading)과 회복이 필요합니다.
 
-```text
-[01 SENSE]  Watch 7 50Hz 6축 IMU·심박 + S24+ 33관절 Pose + 4대 앱 무개입 데이터 수집
-     ↓
-[02 DECIDE] Watch INT8 1D-CNN (0.09ms) + Fast Path 부상 방어 (65ms) + Gemini 3.5 심층 처방
-     ↓
-[03 ACT]    세트 종료 시 Fleek 자동 포그라운드 전환 → 현재 세트 KG·횟수 수정·완료 체크 → 자동 복귀
-     ↓
-[04 VERIFY] 픽셀 색상 체크박스 판별 + 무삭제 Canary 포커스 검증 + UI 변이 시 ML Kit OCR 자가 복구
-     ↓
-[05 REFLECT] 직전 세트 0.5x 관절 리플레이 + 매일 08:00 아침 자율 푸시 브리핑 + 근거 기반 AI 코치
+하지만 실제 스마트폰 환경에는 다음과 같은 3가지 구조적 마찰이 존재합니다.
+
+1. **4대 헬스케어 앱의 극심한 데이터 파편화**: 운동·식단·인바디·수면 데이터가 각기 다른 상용 앱에 고립되어 있고, 대부분 공식 외부 API를 제공하지 않아 **하나의 서비스에서 내 몸 전체를 통합 해석하고 처방받는 경험**이 불가능합니다.
+2. **운동 중 수기 기록의 번거로움과 흐름 단절**: 고중량 세트를 마칠 때마다 스마트폰을 켜고 중량·횟수·완료 체크를 직접 입력해야 하므로 운동 집중력이 끊기고 기록 누락이 반복됩니다.
+3. **실시간 부상·근피로 사각지대**: 기존 운동 앱은 사후 통계만 기록할 뿐, 고중량 수행 도중 발생하는 **무릎 내전(Valgus)**이나 **고주파 근떨림(8~15Hz Tremor)** 같은 위험 신호를 실시간으로 감지해 경고하지 못합니다.
+
+### 1.2 "챗봇"이 아닌 "자율형 헬스케어 AI 에이전트"로의 설계 목표
+본 프로젝트는 사용자가 수치를 일일이 복사·입력해 물어봐야만 답하는 수동형 챗봇이 아니라, **4개 앱의 데이터를 무개입으로 모으고, 직접 관찰하고, 외부 앱을 대신 조작하며, 다음 날 아침 먼저 보고하는 완전한 5단계 Closed-Loop AI 에이전트**를 실제 스마트폰(Galaxy S24+)과 스마트워치(Galaxy Watch 7) 위에서 완결하는 것을 목표로 개발했습니다.
+
+```mermaid
+flowchart LR
+    S["01 SENSE<br/>실시간 멀티모달 감지<br/>(Watch 50Hz IMU·심박 + S24+ 33관절 + 4대 앱)"]
+    D["02 DECIDE<br/>계층형 추론·판단<br/>(Watch INT8 CNN 0.09ms · Fast Path 65ms · Gemini 3.5)"]
+    A["03 ACT<br/>상용 앱 자율 실행<br/>(Fleek 단일 세트 기입·체크 · 12종목 수집 · 자동 복귀)"]
+    V["04 VERIFY<br/>자가 검증·복구<br/>(픽셀 체크박스 판별 · Canary 검증 · ML Kit OCR 복구)"]
+    R["05 REFLECT<br/>복기 · 능동 브리핑<br/>(0.5x 관절 리플레이 · 08:00 아침 푸시 · 근거 AI 코치)"]
+
+    S --> D --> A --> V --> R --> S
 ```
 
 ---
 
-## 2. 3-Tier 하이브리드 아키텍처 & 탑재 AI 모델 인벤토리
+## 2. 3-Tier 하이브리드 시스템 아키텍처
 
-실시간 안전 방어(`<= 90ms`)는 네트워크 지연이 없는 온디바이스에서 처리하고, Exynos 2400 RAM 제약(LMK)을 피하면서 장문 종합 분석 품질을 높이기 위해 클라우드 하이브리드로 역할을 분리했습니다.
+실시간 부상 방어는 **90ms 이내의 초저지연**이 필수이므로 네트워크에 의존하지 않는 100% 온디바이스로 처리해야 합니다. 반면 Galaxy S24+(Exynos 2400) 환경에서 30fps 카메라 + 33관절 Pose 모델과 함께 `2.6GB` 온디바이스 LLM을 상시 메모리에 올리면 Android LMK(Low Memory Killer) 압박이 발생하고 장문 코칭 품질에 한계가 생깁니다.
 
-| 구분 | 탑재 위치 | 모델 / 엔진 | 실제 아티팩트 / 코드 | 역할 |
-| :--- | :---: | :--- | :--- | :--- |
-| **직접 학습 (Custom Trained)** | Galaxy Watch 7 | **`FitMate Multi-Task 1D-CNN` (INT8)** | [`fitmate_1d_cnn_int8.json`](./mobile_wear/wear_os_app/src/main/assets/fitmate_1d_cnn_int8.json) (`70.1 KB`)<br/>[`cnn_1d.py`](./backend/dl_models/cnn_1d.py) | 50Hz 6축 IMU 기반 5종목·3위험 동시 추론 (`0.089ms`, 순수 Kotlin 실행, PyTorch↔Kotlin 정합 `100%`) |
-| **온디바이스 (Pretrained ①)** | Galaxy S24+ | **`MediaPipe Pose Landmarker Lite`** | [`pose_landmarker_lite.task`](./mobile_wear/android_app/src/main/assets/pose_landmarker_lite.task) (`5.5 MB`) | 30fps 실시간 전신 33관절 3D 추론 (무릎 Valgus·어깨 기울기·관절 리플레이) |
-| **온디바이스 (Pretrained ②)** | Galaxy S24+ | **`ML Kit Text Recognition v2` (Korean OCR)** | [`FleekAccessibilityService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FleekAccessibilityService.kt) | 상용 앱 UI 구조 변이 시 OCR 자가 복구(`20/20`), Pillyze·InBody WebView 백그라운드 파싱 |
-| **온디바이스 (Pretrained ③)** | Galaxy S24+ | **`On-Device Gemma-2B` (INT4 GPU)** | [`OnDeviceGemmaAgent.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceGemmaAgent.kt) | 세트 직후 Neuro-Symbolic 리플래닝 & 오프라인 리포트 폴백 (RAM 절약용 토글 지원) |
-| **클라우드 하이브리드** | REST API | **`Gemini 3.5 Flash-Lite`** | [`GeminiReportClient.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/GeminiReportClient.kt)<br/>[`FitMateChatEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateChatEngine.kt) | 4대 앱 JSON 통합 심층 코칭 리포트 & 근거 기반 AI 코치 (오프라인 시 Gemma-2B/규칙 자동 폴백) |
+이를 해결하기 위해 **지연 민감도(Latency Sensitivity)와 추론 깊이(Reasoning Depth)에 따라 역할을 명확히 분리한 3-Tier 하이브리드 구조**를 설계했습니다.
+
+```mermaid
+flowchart TB
+    subgraph T1["TIER 1 · Edge Wearable (Galaxy Watch 7 · Wear OS 5)"]
+        W1["50Hz 6축 IMU + 1Hz 심박 스트리밍<br/>(ImuSensorStreamer.kt)"]
+        W2["직접 학습 순수 Kotlin INT8 1D-CNN<br/>70.1KB · 0.089ms (OnDevice1DCnnClassifier.kt)"]
+        W3["내장 50Hz 실데이터 수집 UI<br/>5종목 × 3위험 직접 라벨링 (WearMainActivity.kt)"]
+        W4["3차 버터워스 SVM 단독 Rep 카운팅"]
+    end
+
+    subgraph T2["TIER 2 · Mobile Hub (Galaxy S24+ · Android)"]
+        M1["CameraX 30fps + MediaPipe 33관절 3D Pose<br/>(OnDeviceSignalAndPoseEngine.kt)"]
+        M2["Fast Path 부상 방어 (평균 65.05ms)<br/>128-pt FFT(8~15Hz) 근떨림 + 다중 센서 교차 검증"]
+        M3["상용 4대 앱 무개입 동기화·제어 엔진<br/>Fleek · Pillyze · InBody CSV · Health Connect"]
+        M4["직전 세트 0.5x 관절 리플레이<br/>(SetReplayRecorder / SetReplayActivity)"]
+    end
+
+    subgraph T3["TIER 3 · Hybrid AI & Persistent Memory"]
+        C1["Gemini 3.5 Flash-Lite<br/>4대 앱 JSON 통합 심층 리포트 & 근거 AI 코치"]
+        C2["오프라인 3중 폴백<br/>On-Device Gemma-2B (INT4 GPU) → 규칙 기반 SOAP"]
+        C3["영구 로컬 DB & AlarmManager<br/>날짜별 리포트·체성분 11회 이력 · 매일 08:00 브리핑"]
+    end
+
+    T1 <-->|"BLE Batch RPC<br/>(대기 2Hz / 세트 10Hz · 양방향 제어)"| T2
+    T2 <-->|"익명화 4대 기록 JSON<br/>(네트워크 단절 시 온디바이스 폴백)"| T3
+```
 
 ---
 
-## 3. 직접 학습한 Multi-Task 1D-CNN 및 Sim-to-Real 도메인 적응 결과
+## 3. 프로젝트에 적용된 핵심 AI·엔지니어링 기술 상세
 
-### 3.1 아키텍처 & 경량화
-- **입력**: `6 × 128` (`50Hz` 3축 가속도 + 3축 자이로, `2.56초` 슬라이딩 윈도우)
-- **백본**: 3-Stage 1D-CNN (`6→24(k=7) → 48(k=5) → 64(k=3)`) + BatchNorm + ReLU + MaxPool + Global Average Pooling (**총 `16,912` 파라미터**)
-- **Multi-Task 결합 손실**: `L = L_exercise (5-Class) + 0.8 · L_risk (3-Class: 정상/피로/위험)`
-- **누수 방지 & 양자화**: Session-Disjoint 선분할(70/15/15) → Train-Only Z-score Scaler → BatchNorm Folding 대칭 INT8 양자화 → C++ 런타임 없는 순수 Kotlin 추론기 포팅
+### 3.1 [직접 학습] 초경량 Multi-Task 1D-CNN (`70.1 KB` · `0.089 ms`) & Sim-to-Real 도메인 적응
+외부 API만 호출하는 프로젝트에 그치지 않고, **직접 헬스장에서 워치 원시 데이터를 수집해 딥러닝 모델을 학습·양자화·포팅하는 전 과정을 End-to-End로 구현**했습니다.
 
-### 3.2 실제 헬스장 데이터 누적 수집 & 정량 성능 추이
-Galaxy Watch 7 내부에 **5종목(`일상·스쿼트·벤치·데드·컬`) × 3위험(`정상·피로·위험`) 직접 라벨링 50Hz 수집 UI**를 탑재해 실제 헬스장에서 총 **52개 CSV (`1,655` 실측 윈도우)**를 수집했습니다.
+#### ① 모델 아키텍처 (`backend/dl_models/cnn_1d.py`)
+- **입력 텐서**: `6 × 128` (`50Hz` 3축 가속도 + 3축 자이로, `2.56초` 슬라이딩 윈도우)
+- **3-Stage 1D-CNN 공유 백본** (총 **`16,912` 파라미터**):
+  - `Conv1D #1`: `6 → 24` (`kernel=7, padding=3`) → BatchNorm1d → ReLU → MaxPool1d(2)
+  - `Conv1D #2`: `24 → 48` (`kernel=5, padding=2`) → BatchNorm1d → ReLU → MaxPool1d(2)
+  - `Conv1D #3`: `48 → 64` (`kernel=3, padding=1`) → BatchNorm1d → ReLU → **Global Average Pooling**
+- **Multi-Task Dual Head**:
+  - **Head 1 (종목 분류 · 5-Class)**: `일상(0)` · `스쿼트(1)` · `벤치프레스(2)` · `데드리프트/등(3)` · `덤벨 컬(4)`
+  - **Head 2 (피로/위험 상태 · 3-Class)**: `정상(0)` · `피로(1)` · `위험(2)` *(단 `195`개 파라미터 추가만으로 동시 추론)*
+- **결합 손실 함수**: `L = L_exercise + 0.8 · L_risk` (AdamW + CosineAnnealingLR, Validation 결합 점수 `0.6·Acc_ex + 0.4·Acc_risk` 기준 최적 체크포인트 선택)
 
-| 단계 | 실측 데이터 (50Hz) | 전체 통합 윈도우 | 실측 단독 Test 5종목 | 실측 단독 Test 3위험 | 통합 Test 5종목 (Macro-F1) | 통합 Test 3위험 | Wear INT8 크기 / 지연 |
+#### ② 엄격한 데이터 누수 차단 & 순수 Kotlin INT8 포팅
+1. **Session-Disjoint 선분할 (`70 / 15 / 15`)**: 같은 운동 세션의 슬라이딩 윈도우가 Train과 Test에 동시에 들어가 정확도가 부풀려지는 누수(Data Leakage)를 원천 차단했습니다.
+2. **Train-Only Z-score Scaler 동봉**: 오직 Train 세트에서만 산출한 채널별 평균·표준편차를 모델 JSON 내부에 동봉해 테스트 및 워치 추론 시 동일하게 적용했습니다.
+3. **BatchNorm Folding + 대칭 INT8 양자화 (`export_wear_weights.py`)**: Conv 가중치와 BatchNorm 통계량을 수학적으로 융합한 뒤 채널별 Scale Factor로 `int8` 양자화하여 PyTorch `.pt` **`22.5 KB`**, Wear OS JSON **`70.1 KB`**(예산 250KB 대비 72% 절감)로 경량화했습니다.
+4. **C++ 런타임 없는 순수 Kotlin 추론기 (`OnDevice1DCnnClassifier.kt`)**: Wear OS에 무거운 TensorFlow Lite / ONNX 네이티브 라이브러리 없이 순수 Kotlin 배열 연산만으로 추론기를 직접 구현했고, 25개 샘플 전수 대조에서 **PyTorch ↔ Kotlin 예측 정합률 `100.0%` (`max_logit_diff = 1e-6`)**, 평균 추론 지연 **`0.0894 ms`**를 달성했습니다.
+
+#### ③ Galaxy Watch 7 내장 50Hz 실데이터 수집 UI & 누적 학습 성과
+워치 앱(`WearMainActivity.kt`)에 직접 **수집 종목(`0~4`) · 수집 상태(`0~2`) 버튼과 `[실데이터 녹화 시작]` / `[폰 동기화]`** 기능을 구현하여, 실제 헬스장에서 가슴·어깨·등·팔·일상 세션을 3차에 걸쳐 총 **52개 CSV (`1,655` 실측 50Hz 윈도우)** 수집했습니다.
+
+| 학습 단계 | 실측 데이터 (50Hz) | 통합 윈도우 | 실측 단독 Test 5종목 | 실측 단독 Test 3위험 | 통합 Test 5종목 (Macro-F1) | 통합 Test 3위험 | Wear JSON / 지연 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Baseline (합성 단독)** | `0 CSV` | `750` | `8.27%` | `31.91%` | — | — | — |
 | **1차 수집 (가슴·어깨)** | `26 CSV` (`774`) | `1,524` | `83.2%` | `64.1%` | `89.4%` | `76.8%` | `70.4 KB` / `0.12ms` |
 | **2차 수집 (+등·데드)** | `41 CSV` (`1,316`) | `2,066` | `87.77%` | `68.62%` | `92.53%` (`93.67%`) | `80.52%` | `70.4 KB` / `0.086ms` |
 | **3차 최신 (+컬·벤치·일상)** | **`52 CSV` (`1,655`)** | **`2,405`** | **`82.79%` (`N=244`)** | **`68.85%` (`F1 68.13%`)** | **`88.30%` (`90.14%`)** | **`78.55%`** | **`70.1 KB` / `0.089ms`** |
 
-- **PyTorch ↔ Wear OS Kotlin INT8 정합률**: **`100.0%`** (`max_logit_diff = 1e-6`, 25샘플 전수 대조)
-- **단독 모드 Rep 카운팅 정확도**: **`93.04%`** (`MAE 0.1309`, 3차 버터워스 저역통과 필터 적용)
-- **핵심 Sim-to-Real 원인 규명**: Galaxy Watch 7 자이로 실제 샘플링 주기(`~100Hz`)와 모델 가정(`50Hz`)의 불일치로 초기 합성 모델이 `8.27%`로 붕괴함을 규명하고, 50Hz 선형 보간 정규화로 해결
+- **3차 실측 종목 분포 (`N=1,655`)**: 일상 `326` · 스쿼트 `1` · 벤치 `684` · 등/데드 `515` · 컬 `129` (위험 분포: 정상 `608` · 피로 `674` · 위험 `373`)
+- **단독 모드 Rep 카운팅 (`StandaloneRepCounter`)**: 3축 가속도의 **SVM(Signal Vector Magnitude)**에 **3차 버터워스 저역통과 필터(`0.3~2.5Hz`)**를 적용해 센서 착용 각도에 무관하게 반복 횟수를 계수(**정확도 `93.04%`**, `MAE 0.1309`, 비운동 노이즈 차단율 `86.11%`).
 
 ---
 
-## 4. 상용 4대 앱 무개입 동기화 메커니즘
+### 3.2 [모바일 온디바이스 AI 3종 + 클라우드 하이브리드] 역할 분담
 
-*(공식 MCP 서버 프로토콜이 아닌 Android 네이티브 접근성·표준 API·파일 감시·온디바이스 OCR 도구로 실기기에서 직접 구현)*
-
-| 앱 | 데이터 영역 | 동기화 메커니즘 | 핵심 구현 파일 |
+| 구분 | 모델 / 엔진 | 탑재 파일 / 모듈 | 핵심 기술 역할 |
 | :--- | :--- | :--- | :--- |
-| **① Fleek** | 세트 기록 · 전체 운동 | `AccessibilityService` + `takeScreenshot()` 픽셀 색상 체크박스 판별 + `initialText.length` 삭제 상한 & 무삭제 Canary 포커스 검증 + 체크 0.4초 후 FitMate 자동 복귀 + 단방향 12종목 자율 스크롤·스와이프 | [`FleekAccessibilityService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FleekAccessibilityService.kt) |
-| **② Pillyze** | 식단 · 탄단지 · 나트륨 | 앱 열람 패시브 접근성 감지 + 이미지·차트 구간 `ML Kit` 한국어 OCR 백그라운드 보완 (`2,743kcal`, 탄/단/지/당류/나트륨 자동 추출) | [`FleekAccessibilityService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FleekAccessibilityService.kt)<br/>[`DietProfileRepository.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/DietProfileRepository.kt) |
-| **③ InBody** | 장기 체성분 11회 추세 | **1순위** `/Download/InBody-*.csv` 시그니처 자동 감시(1초 일괄 임포트) · **2순위** 앱 열람 패시브+OCR · **3순위** `Health Connect` 표준 API | [`InBodyProfileRepository.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/InBodyProfileRepository.kt)<br/>[`InBodyTrendChartView.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/InBodyTrendChartView.kt) |
-| **④ Samsung Health** | 수면 · 회복 (Readiness) | **1순위** `Health Connect` (`SleepSessionRecord`, `RestingHeartRate`) · **2순위** 삼성헬스 열람 패시브로 수면 점수 보완 → `0~100점` Readiness 산출 & 매일 `08:00` `AlarmManager` 아침 자율 브리핑 | [`RecoveryProfileRepository.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/RecoveryProfileRepository.kt)<br/>[`MorningBriefingScheduler.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/MorningBriefingScheduler.kt) |
+| **온디바이스 ①** | **MediaPipe Pose Landmarker Lite** (`5.5 MB`) | `pose_landmarker_lite.task`<br/>`OnDeviceSignalAndPoseEngine.kt` | CameraX 30fps 실시간 33개 전신 관절 추출 → 무릎 각도·팔꿈치·어깨 기울기·무릎 내전(Valgus) 계산 및 `PoseOverlayView` 렌더링. 공용 헬스장 배려용 **카메라 ON/OFF** 전환 및 **직전 세트 0.5x 관절 리플레이** 제공 |
+| **온디바이스 ②** | **Google ML Kit Text Recognition v2** (Korean OCR) | `FleekAccessibilityService.kt` | 상용 앱 UI 구조 변이 시 고정 ID 파싱 붕괴(`0%`)를 화면 텍스트 공간 좌표 기반으로 **100% (`20/20`) 자가 복구** (`ocr_self_healing_benchmark.json`). Pillyze·InBody의 이미지/WebView 구간 백그라운드 텍스트 추출 |
+| **온디바이스 ③** | **On-Device Gemma-2B** (`INT4 GPU`) | `OnDeviceGemmaAgent.kt`<br/>`FastSlowPathOrchestrator.kt` | 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`) 및 네트워크 단절 시 오프라인 리포트 폴백. Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 지원 |
+| **신호 처리 (DSP)** | **128-pt Radix-2 FFT 근떨림 분석기** | `OnDeviceSignalAndPoseEngine.kt`<br/>`backend/signal_processing/fft_tremor.py` | 50Hz 가속도 스트림에서 **8~15Hz 생리적 고주파 근떨림(Physiological Tremor)** 대역 파워 비율을 실시간 추출해 세트 직후 감량 처방 근거(`예: 최대 근떨림 9.02x → 다음 세트 12.5kg 8회 감량`)로 활용 |
+| **클라우드 하이브리드** | **Gemini 3.5 Flash-Lite** | `GeminiReportClient.kt`<br/>`FitMateChatEngine.kt` | 하루 4대 앱 기록(운동·인바디 11회·식단·수면)을 구조화된 JSON으로 직렬화해 **4섹션 심층 리포트**(종합 평가 · 인바디×운동 시너지 · 식단×운동 밸런스 · 최근 7일 추세) 및 **수치 근거 기반 AI 코치 채팅** 생성 |
 
 ---
 
-## 5. 실전 헬스장 테스트 기반 주요 트러블슈팅
+### 3.3 상용 4대 앱 무개입 동기화 메커니즘
+*(공식 MCP 프로토콜 서버를 사용하지 않고, 공식 API가 부재한 상용 앱 환경의 제약을 Android 네이티브 접근성·픽셀 시각 판별·파일 감시·표준 Health Connect API·온디바이스 OCR 조합으로 실기기에서 직접 해결했습니다.)*
 
-1. **덤벨 컬 세트당 6회 부상 경고 오탐 해결**: 단일 손목 IMU의 정상 전완 스윙(`100~140°`)을 손목 꺾임으로 오판하던 로직을 제거하고, 워치 `3연속 고신뢰(>=78%) × 폰 근떨림(>=1.8x)` 교차 검증 및 `12초` 쿨다운·세트당 최대 2회 제한으로 안정화
-2. **워치 → 폰 `SET_START` 단방향 신호 누락 해결**: 대기 중 `50Hz` BLE RPC 전송으로 인한 GMS 큐 포화(`~15Hz` 한계)를 규명하고, 대기 `2Hz` / 세트 중 `5샘플 배치(10Hz RPC, 50Hz FFT 유지)`로 BLE 부하를 80% 절감 + 상시 [`FitMateWearableListenerService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateWearableListenerService.kt) 등록
-3. **Fleek 빈 칸 역점프 & 연쇄 오입력 해결**: 빈 칸에서 `←` 입력 시 직전 세트로 포커스가 역점프하는 Flutter 키패드 버그를 로그로 규명하고, `initialText.length` 삭제 상한 + 무삭제 첫 숫자 Canary 검증 + 상단 여백 unfocus 탭으로 완전 해결
-4. **UI 구조 변이 자가 복구 (`0% → 100%`)**: 접근성 노드 ID/구조 변경 시 고정 좌표/ID 기반 자동화가 `0%`로 붕괴하는 문제를 `ML Kit` 온디바이스 OCR 공간 탐색으로 `20/20` 복구 검증
+1. **① Fleek (운동 기록 — 양방향 읽기/쓰기 자율 제어, `FleekAccessibilityService.kt`)**
+   - **세트 종료 즉시 단일 세트 기입·체크·복귀**: 세트가 끝나면 Fleek을 자동으로 포그라운드 전환 → 화면 스크린샷 픽셀 색상 샘플링으로 첫 미완료 세트 탐지 → `initialText.length` 삭제 상한 & 무삭제 첫 숫자 Canary 검증으로 정확한 KG·횟수 입력 → 해당 세트만 체크 완료 → `0.42초` 후 FitMate 메인 화면으로 자동 복귀.
+   - **전체 12종목 원클릭 자율 수집**: `[플릭 기록 가져오기]` 1탭으로 각 종목의 숨겨진 세트까지 세로 스크롤 + 단방향 가로 스와이프 수행, 끝단 지문(fingerprint) 중복 감지 시 자동 종료 후 총 볼륨(`예: 12종목 · 44세트 · 34,288kg`) 반영.
+2. **② Pillyze (식단 · 영양 — 패시브 감지 + OCR 이중 보완, `DietProfileRepository.kt`)**
+   - 사용자가 평소처럼 필라이즈 앱을 열어 식단을 확인하기만 하면, 접근성 이벤트가 백그라운드에서 섭취 열량·탄수화물·단백질·지방·당류·나트륨을 자동 파싱하고, 접근성 트리에 노출되지 않는 이미지·차트 구간은 `ML Kit` 한국어 OCR로 즉시 보완합니다.
+3. **③ InBody (체성분 11회 장기 추세 — 3중 동기화, `InBodyProfileRepository.kt`)**
+   - **1순위 (CSV 자동 감시)**: InBody 앱에서 `[데이터 내보내기]`를 누르면 `/Download/InBody-*.csv` 파일 시그니처를 자동 감지해 **InBody 270 11회 장기 이력**을 1초 만에 일괄 임포트하고 골격근량(kg) vs 체지방률(%) 이중 추세 그래프(`InBodyTrendChartView.kt`)로 시각화.
+   - **2순위**: InBody 앱 열람 시 패시브 변화 감지(`+0.0` 중복 제거) + WebView OCR 폴백.
+   - **3순위**: `Health Connect` 표준 API(`Weight`, `BodyFat`, `LeanBodyMass`) 자동 조회.
+4. **④ Samsung Health (수면 · 회복 Readiness — 이중 연동 + 능동 브리핑, `RecoveryProfileRepository.kt` · `MorningBriefingScheduler.kt`)**
+   - **1순위**: `Health Connect`에서 최근 7일 `SleepSessionRecord`(총 수면·깊은 수면)와 `RestingHeartRate` 조회.
+   - **2순위**: Health Connect에 미노출되는 **삼성 수면 점수(예: 30점)**는 삼성헬스 앱 열람 시 접근성 파서로 즉시 보완.
+   - **Readiness 엔진 & 매일 `08:00` 자율 브리핑**: 수면 + 전날 운동 볼륨 + 단백질 충족도를 `0~100점` 회복 점수로 환산하고, `AlarmManager`(`MorningBriefingReceiver.kt`)가 앱이 꺼져 있어도 매일 `08:00` 자동 기상해 전날 4대 기록을 종합한 아침 푸시 브리핑을 발송합니다.
 
 ---
 
-## 6. 레포지토리 디렉토리 구조
+## 4. 어떻게 문제를 풀어나갔는가? (실전 헬스장 트러블슈팅 6선)
+
+단순 데모 수준이 아니라 실제 헬스장에서 수일간 착용·테스트하며 마주친 치명적 장애들을 로그·데이터로 근본 원인을 규명하고 공학적으로 해결했습니다.
+
+| # | 현장에서 발견한 문제 | 로그·데이터로 규명한 근본 원인 | 공학적 해결책 및 검증 결과 |
+| :-: | :--- | :--- | :--- |
+| **1** | **합성 모델이 실제 헬스장에서 정확도 `8.27%`로 붕괴** | Galaxy Watch 7 자이로 실제 샘플링 주기가 `~100Hz`인 반면 모델은 `50Hz`를 가정해 시간축이 2배 왜곡됨 + 착용 각도 도메인 갭 | 타임스탬프 기반 **50Hz 선형 보간 정규화** 파이프라인(`watch_data_importer.py`) 구축 + 실제 헬스장 **52개 CSV (`1,655` 윈도우)** 도메인 적응으로 실측 정확도 **`8.27% → 82.79%`**(2차 41 CSV 기준 `87.77%`, 통합 `88.30~92.53%`) 도약 |
+| **2** | **덤벨 컬 수행 중 세트당 6회 부상 경고 오탐 폭주** | 단일 손목 IMU의 정상 전완 스윙(`100~140°`)을 손목 꺾임(`≥45°`)으로 오판 + 단일 윈도우 argmax + 2.5초 짧은 쿨다운 | 전완 각도 규칙을 극단 급충격(`≥420°/s` + `14 m/s²`)으로 제한 · 워치 **3연속 고신뢰(`≥78%`) × 폰 근떨림(`≥1.8x`) 교차 검증** · **12초 쿨다운 & 세트당 최대 2회** 제한 적용으로 운동 방해 완전 해소 |
+| **3** | **워치에서 [세트 시작]을 눌러도 폰이 반응하지 않는 단방향 누락** | 대기 중에도 워치가 50Hz로 `MessageClient`를 전송해 GMS BLE RPC 큐(`~15Hz` 한계)가 포화 + 폰 백그라운드 리스너 부재 | 대기 중 **2Hz**, 세트 중 **5샘플 배치(10Hz RPC, 내부 50Hz FFT 유지)**로 BLE 부하 **80% 절감** + 상시 [`FitMateWearableListenerService.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateWearableListenerService.kt) 등록으로 양방향 즉시 동기화 검증 |
+| **4** | **Fleek 2세트 수정 시 1세트 횟수를 지우고 연쇄 오입력·전체 오체크** | Flutter 기반 Fleek 앱이 체크박스 완료 상태를 접근성 트리에 미노출 + 빈 칸에서 `←` 입력 시 **직전 세트로 포커스 역점프** + 빨간 `✓` 키가 다음 셀로 이동하는 특수 동작 확인 | **`takeScreenshot()` 픽셀 색상 체크 감지**(`activeRatio < 0.03f`) + 삭제 횟수를 `initialText.length`로 엄격 제한 + **무삭제 첫 숫자 Canary 포커스 검증** + 상단 여백 unfocus 탭 + **0.42초 후 FitMate 자동 복귀**로 단일 세트 정확 기입 완성 |
+| **5** | **Fleek 전체 기록 수집 시 스크롤 누락 및 끝단 무한 왕복** | 화면 하단에 숨겨진 세트를 읽지 못하고 통과 + 마지막 종목 도달 후 반대 방향 스와이프 루프 진입 | 종목별 세로 스크롤로 숨겨진 세트 노출 → 단방향 가로 스와이프 → 연속 동일 화면 지문(fingerprint) 감지 시 즉시 수집 종료로 **12종목 · 44세트 · 34,288kg** 누락 없이 수집 성공 |
+| **6** | **상용 앱 UI 변이 붕괴 & Exynos 2400 RAM(LMK) 압박** | 고정 ID 기반 자동화는 UI 구조가 조금만 바뀌어도 `0%` 실패 + 30fps 비전과 `2.6GB` Gemma-2B 상시 병행 시 메모리 압박 | UI 변이 20건 대상 **`ML Kit` OCR 공간 자가 복구 `0% → 100%` (`20/20`)** 구현 + 3-Tier 하이브리드 라우팅(Gemma-2B GPU ON/OFF 토글 + Gemini 3.5 + 규칙 3중 폴백)으로 안정성 확보 |
+
+---
+
+## 5. 한계점 및 향후 고도화 계획
+
+본 프로젝트는 실기기에서 End-to-End 자율 루프를 완결했으나, 다음 3가지 한계를 명확히 인지하고 고도화 방향을 수립했습니다.
+
+1. **단일 피험자(`N=1`) 및 종목별 실측 데이터 편중 → 대규모 실데이터 확충으로 정확도 향상**:
+   - 현재 가슴·등·팔·일상 위주 52개 CSV(`1,655` 윈도우)를 확보했으나 하체(스쿼트) 및 다양한 체형·숙련도 데이터가 부족합니다. 이미 워치에 내장한 CSV 수집 파이프라인을 통해 **다수 피험자(`N≥10`) · 전신 종목 · 다양한 중량 구간 데이터를 대폭 추가 수집**하고 **LOSO(Leave-One-Subject-Out) 교차 검증**으로 모델 일반화 정확도를 극대화할 계획입니다.
+2. **단일 손목 IMU 기반 위험도 분류(`68.85%`) 한계 → 비전-IMU Late Fusion 신경망 고도화**:
+   - 현재는 규칙 기반 교차 검증(3연속 고신뢰 × 근떨림)으로 실전 안정성을 보완하고 있으며, 향후 33관절 시퀀스와 50Hz IMU 특징을 결합한 경량 멀티모달 융합 모델로 위험 탐지 정밀도를 끌어올릴 예정입니다.
+3. **외부 상용 앱 UI 의존성 → 표준 API 비중 확대**:
+   - 시각 체크박스·Canary·OCR 3중 방어선을 유지하면서 `Health Connect` 표준 연동 비중을 확대해 장기 운영 안정성을 강화할 계획입니다.
+
+---
+
+## 6. 레포지토리 구조 및 핵심 파일 맵
 
 ```text
 fitmate/
-├── README.md                                  # 프로젝트 종합 소개 (현재 문서)
-├── FitMate_Presentation.pdf                   # 최종 발표자료 (17페이지)
-├── FitMate_Full_Demo.mp4                      # 통합 시연 영상 (1분 52초, 모자이크 완료)
-├── PROGRESS_REPORT.md                         # 상세 개발 경과 및 개선 히스토리
+├── README.md                                     # 프로젝트 종합 소개 (현재 문서)
+├── FitMate_Presentation.pdf                      # 최종 발표자료 (17페이지)
+├── FitMate_Full_Demo.mp4                         # 통합 시연 영상 (1분 52초, 16:9, 모자이크 완료)
+├── PROGRESS_REPORT.md                            # 일자별 상세 개발 경과 보고서
 ├── data/
-│   ├── watch_real_raw/                        # 실제 헬스장 Galaxy Watch 7 50Hz 원시 CSV 52개
-│   ├── watch_real_converted/                  # 50Hz 선형 보간 변환 윈도우 (1,655개)
-│   ├── mm_fit/ & mm_fit_raw/                  # 합성·벤치마크 6축 IMU 데이터셋 (750개)
+│   ├── watch_real_raw/                           # 실제 헬스장 Galaxy Watch 7 원시 CSV 52개 (순수 IMU)
+│   ├── watch_real_converted/                     # 50Hz 선형 보간 변환 윈도우 (1,655개)
+│   └── mm_fit/ & mm_fit_raw/                     # 합성·벤치마크 6축 IMU 데이터셋 (750개)
 ├── backend/
 │   ├── dl_models/
-│   │   ├── cnn_1d.py                          # FitMate1DCNN / QuantizedFitMate1DCNN / RepCounter
-│   │   ├── train_eval.py                      # Session-Disjoint 학습·INT8 양자화·정량 평가
-│   │   └── export_wear_weights.py             # Wear OS 순수 Kotlin INT8 JSON 익스포트 & 정합 검증
+│   │   ├── cnn_1d.py                             # FitMate1DCNN / QuantizedFitMate1DCNN / RepCounter
+│   │   ├── train_eval.py                         # Session-Disjoint 학습 · INT8 양자화 · 정량 평가
+│   │   └── export_wear_weights.py                # Wear OS 순수 Kotlin INT8 JSON 익스포트 & 정합 검증
 │   ├── data_pipeline/
-│   │   ├── watch_data_importer.py             # ADB 실측 CSV 회수 → 50Hz 리샘플링 → 재학습 파이프라인
-│   │   ├── dataset_loader.py & preprocessing.py
-│   ├── signal_processing/                     # 128-pt FFT 근떨림 분석 · 제스처 FSM
-│   ├── vision/                                # 33관절 자세 각도·Valgus 분석기
-│   ├── agent/                                 # Fast Path(실시간 방어) & Slow Path(SOAP 리플래닝)
-│   └── artifacts/                             # 학습된 INT8 .pt 모델 및 정량 벤치마크 JSON 리포트
+│   │   ├── watch_data_importer.py                # ADB 실측 CSV 회수 → 50Hz 리샘플링 → 재학습 파이프라인
+│   │   ├── dataset_loader.py & preprocessing.py  # 데이터 로더 · 누수 차단 분할 · Train-Only Scaler
+│   ├── signal_processing/                        # 128-pt FFT 근떨림 분석 · 제스처 FSM
+│   ├── vision/                                   # 33관절 자세 각도 · 무릎 Valgus 분석기
+│   ├── agent/                                    # Fast Path(실시간 방어) & Slow Path(SOAP 리플래닝)
+│   └── artifacts/                                # 학습된 INT8 .pt 모델 및 정량 벤치마크 JSON 리포트
 └── mobile_wear/
-    ├── android_app/                           # Galaxy S24+ 앱 (CameraX·MediaPipe·Accessibility·OCR·Gemini·Gemma-2B)
-    │   └── src/main/java/com/fitmate/mobile/
-    │       ├── MainActivity.kt                # 실시간 33관절 HUD · 카메라 ON/OFF · 워치 양방향 연동
-    │       ├── FleekAccessibilityService.kt   # Fleek·Pillyze·InBody·삼성헬스 무개입 자동화 & OCR 복구
-    │       ├── FastSlowPathOrchestrator.kt    # 실시간 Fast Path + Gemma-2B/규칙 Slow Path
-    │       ├── DailyReportActivity.kt         # 4대 앱 통합 대시보드 · Gemini 3.5 심층 리포트 · AI 코치
-    │       ├── GeminiReportClient.kt          # Gemini 3.5 Flash-Lite 심층 리포트 클라이언트
-    │       ├── FitMateChatEngine.kt           # 4대 데이터 JSON 문맥 주입 근거 기반 AI 코치 엔진
-    │       ├── InBodyProfileRepository.kt     # Download 폴더 InBody CSV 자동 감시·파싱 및 11회 추세 관리
-    │       ├── DietProfileRepository.kt       # 필라이즈(Pillyze) 식단·탄단지·나트륨 저장소
-    │       ├── RecoveryProfileRepository.kt   # Health Connect + 삼성헬스 수면·회복(Readiness) 엔진
-    │       ├── MorningBriefingScheduler.kt    # 매일 08:00 AlarmManager 자율 브리핑 스케줄러
-    │       ├── SetReplayActivity.kt           # 직전 세트 0.5x 관절 오버레이 영상 복기
-    │       └── FitMateWearableListenerService.kt # Wear OS 백그라운드 BLE 양방향 수신
-    └── wear_os_app/                           # Galaxy Watch 7 앱 (50Hz IMU · 순수 Kotlin INT8 1D-CNN · 데이터 수집기)
-        └── src/main/java/com/fitmate/wear/
-            ├── WearMainActivity.kt            # 워치 UI (실시간 분류 · 단독 세트 · 5종목×3위험 실데이터 수집)
-            ├── ImuSensorStreamer.kt           # 50Hz IMU 수집 · BLE 배치 전송 · 3연속 위험 판정
-            └── OnDevice1DCnnClassifier.kt     # 순수 Kotlin 대칭 INT8 Multi-Task 1D-CNN 추론기
+    ├── local.properties.example                  # 안전한 SDK/API 키 설정 템플릿 (실제 키 미포함)
+    ├── android_app/                              # Galaxy S24+ 앱 (CameraX·MediaPipe·Accessibility·OCR·Gemini·Gemma-2B)
+    │   └── src/main/
+    │       ├── assets/pose_landmarker_lite.task  # MediaPipe 33관절 온디바이스 모델 (5.5MB)
+    │       └── java/com/fitmate/mobile/
+    │           ├── MainActivity.kt               # 실시간 33관절 HUD · 카메라 ON/OFF · 워치 양방향 연동
+    │           ├── FleekAccessibilityService.kt  # Fleek·Pillyze·InBody·삼성헬스 무개입 자동화 & OCR 복구
+    │           ├── FastSlowPathOrchestrator.kt   # Fast Path 부상 방어 + Gemma-2B/규칙 Slow Path
+    │           ├── OnDeviceSignalAndPoseEngine.kt# 33관절 각도 계산 · 128-pt FFT 근떨림 엔진
+    │           ├── OnDeviceGemmaAgent.kt         # 온디바이스 Gemma-2B (INT4 GPU) 추론 에이전트
+    │           ├── DailyReportActivity.kt        # 4대 앱 통합 대시보드 · 날짜별 영구 리포트
+    │           ├── GeminiReportClient.kt         # Gemini 3.5 Flash-Lite 심층 리포트 클라이언트
+    │           ├── FitMateChatEngine.kt          # 4대 데이터 JSON 문맥 주입 근거 기반 AI 코치 엔진
+    │           ├── CoachChatActivity.kt          # 대화형 AI 코치 UI
+    │           ├── InBodyProfileRepository.kt    # Download 폴더 InBody CSV 자동 감시·11회 추세 관리
+    │           ├── InBodyTrendChartView.kt       # 골격근(kg) vs 체지방률(%) 이중 추세 커스텀 차트
+    │           ├── DietProfileRepository.kt      # 필라이즈(Pillyze) 식단·탄단지·나트륨 저장소
+    │           ├── RecoveryProfileRepository.kt  # Health Connect + 삼성헬스 수면·회복(Readiness) 엔진
+    │           ├── MorningBriefingScheduler.kt   # 매일 08:00 AlarmManager 자율 브리핑 스케줄러
+    │           ├── SetReplayActivity.kt          # 직전 세트 0.5x 관절 오버레이 영상 복기
+    │           └── FitMateWearableListenerService.kt # Wear OS 백그라운드 BLE 양방향 수신 서비스
+    └── wear_os_app/                              # Galaxy Watch 7 앱 (Wear OS 5)
+        └── src/main/
+            ├── assets/fitmate_1d_cnn_int8.json   # 직접 학습 INT8 Multi-Task 1D-CNN 가중치 (70.1KB)
+            └── java/com/fitmate/wear/
+                ├── WearMainActivity.kt           # 워치 UI (실시간 분류 · 단독 세트 · 5종목×3위험 데이터 수집)
+                ├── ImuSensorStreamer.kt          # 50Hz IMU 수집 · BLE 배치(2Hz/10Hz) · 3연속 위험 판정
+                └── OnDevice1DCnnClassifier.kt    # 순수 Kotlin 대칭 INT8 Multi-Task 1D-CNN 추론기
 ```
 
 ---
 
-## 7. 재현 및 실행 가이드
+## 7. 재현 및 빌드 가이드
 
-### 7.1 Python 딥러닝 학습 · INT8 양자화 · 정량 검증 재현
+### 7.1 Python 모델 학습 · INT8 양자화 · 정량 검증 재현
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
 pip install torch numpy scipy pillow
 
-# 1) 실측 52개 CSV 기반 Multi-Task 1D-CNN 재학습 및 Wear OS INT8 JSON 익스포트
+# 1) 실측 52개 CSV 기반 Multi-Task 1D-CNN 재학습 + Wear OS INT8 JSON 익스포트 & 정합 검증
 python backend/data_pipeline/watch_data_importer.py --retrain
 
-# 2) 전체 파이프라인 정량 검증 (모델 · Fast/Slow Path · OCR 자가 복구)
+# 2) 전체 파이프라인 정량 검증 (모델 · Fast/Slow Path · OCR 자가 복구 벤치마크)
 python run_full_pipeline_verification.py
 ```
 
-### 7.2 Android / Wear OS 빌드 설정 (보안 키 분리)
-`mobile_wear/local.properties.example`을 `mobile_wear/local.properties`로 복사한 뒤 본인 환경의 Android SDK 경로와 Gemini API 키를 입력합니다. (`local.properties`는 `.gitignore`에 의해 GitHub에 업로드되지 않습니다.)
+### 7.2 Android & Wear OS 빌드 (API 키 보안 분리)
+[`mobile_wear/local.properties.example`](./mobile_wear/local.properties.example)을 `mobile_wear/local.properties`로 복사한 뒤 본인 환경의 Android SDK 경로와 Gemini API 키를 입력합니다. (`local.properties`는 `.gitignore`로 GitHub 업로드에서 자동 제외됩니다.)
 
 ```properties
 sdk.dir=C:\\Path\\To\\Android\\Sdk
