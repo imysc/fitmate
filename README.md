@@ -54,7 +54,7 @@ FitMate가 단순 피트니스 기록 앱이나 질의응답 챗봇이 아니라
 - **⑥ Verification & Self-Healing (자가 검증·복구)**: 실행 결과를 픽셀 색상 체크박스 판별 + 무삭제 Canary 포커스 검증으로 자가 확인하고, 상용 앱 UI 구조 변이 시 `ML Kit` OCR 공간 탐색으로 `100% (20/20)` 자가 복구
 
 ### 1.4 실측 하루(24시간) End-to-End 자율 시나리오 (`2026.12.15` 실제 기록)
-1. **운동 중 (`Sense → Decide`)**: Watch 7 버튼으로 폰·워치 동시 세트 시작 → `덤벨 인클라인 컬 14kg × 12회` 수행 중 33관절 스켈레톤·심박(`113~118 BPM`)·근떨림(`3.01x` ~ 최대 `9.02x`) 실시간 추적
+1. **운동 중 (`Sense → Decide`)**: Watch 7 **손목 2회 털기 제스처(Hands-Free) 또는 버튼**으로 폰·워치 동시 세트 시작 → `덤벨 인클라인 컬 14kg × 12회` 수행 중 33관절 스켈레톤·심박(`113~118 BPM`)·근떨림(`3.01x` ~ 최대 `9.02x`) 실시간 추적
 2. **세트 종료 (`Act → Verify`)**: `[세트 종료]` 즉시 Fleek 앱 자동 전환 → 미완료 2세트만 `14kg × 12회`로 수정·완료 체크 → `0.42초` 후 FitMate 메인 화면으로 자동 복귀 및 직전 세트 33관절 복기(`다음 세트 12.5kg 8회 감량` 처방)
 3. **운동 후 통합 (`Sense · Memory`)**: `[플릭 기록 가져오기]` 1탭으로 12종목·44세트(`34,288kg`) 자동 수집 + 필라이즈 식단(`2,743kcal`, 단백질 `159g`, 나트륨 `5,499mg`) 패시브 감지 + InBody CSV 11회 이력(`81.6kg`, 골격근 `38.7kg`) 자동 반영
 4. **다음날 아침 `08:00` (`Reflect · Proactive`)**: 삼성헬스 수면(`4시간 36분`, 점수 `30점`) 자동 동기화 → Readiness **`40점`** 산출 → 사용자 조작 없이 **"극심한 수면 부족 속 고볼륨 상체 훈련 — 오늘 하루는 디로딩·회복 권고"** 아침 푸시 발송 및 근거 기반 AI 코치 질의응답 연계
@@ -73,7 +73,7 @@ flowchart TB
         W1["50Hz 6축 IMU + 1Hz 심박 스트리밍<br/>(ImuSensorStreamer.kt)"]
         W2["직접 학습 순수 Kotlin INT8 1D-CNN<br/>70.1KB · 0.089ms (OnDevice1DCnnClassifier.kt)"]
         W3["내장 50Hz 실데이터 수집 UI<br/>5종목 × 3위험 직접 라벨링 (WearMainActivity.kt)"]
-        W4["3차 버터워스 SVM 단독 Rep 카운팅"]
+        W4["손목 2회 털기 제스처 FSM (핸즈프리 시작/종료)<br/>& 3차 버터워스 SVM 단독 Rep 카운팅"]
     end
 
     subgraph T2["TIER 2 · Mobile Hub (Galaxy S24+ · Android)"]
@@ -143,6 +143,9 @@ flowchart TB
 - **온디바이스 ③ · On-Device Gemma-2B (`INT4 GPU`)** — [`OnDeviceGemmaAgent.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceGemmaAgent.kt) · [`FastSlowPathOrchestrator.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FastSlowPathOrchestrator.kt)
   - 세트 직후 **Neuro-Symbolic 리플래닝**(LLM 추론 + 안전 가드레일 결합, 평균 `452~569ms`) 및 네트워크 단절 시 오프라인 리포트 폴백
   - Exynos 2400 RAM 절약을 위해 설정 메뉴에서 **GPU 로드 ON/OFF 토글** 지원
+- **신호 처리 (DSP) · 손목 2회 털기 제스처 FSM (Hands-Free 세트 트리거)** — [`ImuSensorStreamer.kt`](./mobile_wear/wear_os_app/src/main/java/com/fitmate/wear/ImuSensorStreamer.kt) · [`gesture_fsm.py`](./backend/signal_processing/gesture_fsm.py)
+  - 50Hz 자이로 각속도 `380°/s` 이상 펄스가 `560ms` 이내 연속 2회 발생할 때만 트리거되는 유한상태머신(FSM)으로, 화면을 터치하지 않고 **손목을 두 번 털어 폰·워치 세트를 동시 시작·종료**(`/fitmate/gesture_double_shake`, 최소 세트 유지 `8초` 가드 적용, 벤치마크 정확도 `100%`)
+  - 워치 UI에서 운동 종목·상황에 따라 **털기 제스처 ON/OFF 토글**과 버튼 제어를 자유롭게 선택 가능
 - **신호 처리 (DSP) · 128-pt Radix-2 FFT 근떨림 분석기** — [`OnDeviceSignalAndPoseEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/OnDeviceSignalAndPoseEngine.kt) · [`fft_tremor.py`](./backend/signal_processing/fft_tremor.py)
   - 50Hz 가속도 스트림에서 **8~15Hz 생리적 고주파 근떨림(Physiological Tremor)** 대역 파워 비율을 실시간 추출해 세트 직후 감량 처방 근거(`예: 최대 근떨림 9.02x → 다음 세트 12.5kg 8회 감량`)로 활용
 - **클라우드 하이브리드 · Gemini 3.5 Flash-Lite** — [`GeminiReportClient.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/GeminiReportClient.kt) · [`FitMateChatEngine.kt`](./mobile_wear/android_app/src/main/java/com/fitmate/mobile/FitMateChatEngine.kt)
